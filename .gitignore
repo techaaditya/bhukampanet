@@ -1,0 +1,41 @@
+# Private local hackathon build kit (NEVER commit to public repo!)
+.bhukampa-kit/
+bhukampanet-qnx8-kit.zip
+bhukampanet-qnx8-starter-kit.zip
+*.zip
+
+# C / QNX build outputs
+build/
+*.o
+*.d
+*.a
+*.so
+*.core
+*.kev
+
+# QEMU images & local VM artifacts
+*.img
+*.qcow2
+*.ifs
+*.iso
+qnx-vm/
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.pytest_cache/
+
+# Node / Dashboard
+dashboard/node_modules/
+dashboard/dist/
+dashboard/.vite/
+
+# Local runtime sockets & temp logs
+/tmp/bhukampa*
+*.tmp
+.DS_Store
+Thumbs.db
+.env
+.env.local
