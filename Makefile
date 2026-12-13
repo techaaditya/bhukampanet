@@ -36,7 +36,7 @@ QNX_X86_BINS := $(addprefix $(QNX_X86_DIR)/,$(AVAILABLE_DAEMONS)) \
 QNX_ARM_BINS := $(addprefix $(QNX_ARM64_DIR)/,$(AVAILABLE_DAEMONS)) \
                 $(if $(CTL_SRC),$(QNX_ARM64_DIR)/bhukampa_ctl,)
 
-.PHONY: all host qnx-x86_64 qnx-arm64 test bench clean check-env
+.PHONY: all host qnx-x86_64 qnx-arm64 test test-py bench clean check-env
 
 all: host
 
@@ -72,6 +72,10 @@ test: $(TEST_BINS)
 			./"$$t" || exit 1; \
 		done; \
 	fi
+
+# Host bridge / ledger verifier / report tests (needs: pip install -r host/requirements.txt -r host/requirements-dev.txt)
+test-py:
+	python3 tests/test_host_bridge.py
 
 # ---- QNX SDP 8.0 x86_64 (QEMU) ----
 qnx-x86_64: $(QNX_X86_DIR) $(QNX_X86_BINS)
