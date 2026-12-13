@@ -1,0 +1,220 @@
+{
+  "generator": "data/generate_scenarios.py",
+  "scenarios": {
+    "gorkha_2015_m78": {
+      "bytes": 70064,
+      "csv_sha256": "e38be13cbabbe1bac3311130012ffef468e587eec9938bccbcd768e76f57aa05",
+      "depth_km": 15.0,
+      "duration_s": 35.0,
+      "epicenter_lat": 28.2305,
+      "epicenter_lon": 84.7314,
+      "file": "gorkha_2015_m78.bin",
+      "magnitude": 7.8,
+      "num_frames": 3500,
+      "origin_time_s": 0.0,
+      "realised": {
+        "NP-DHK": {
+          "peak_abs_g": 0.09354,
+          "rms_first_2s_g": 0.000388
+        },
+        "NP-GRK": {
+          "peak_abs_g": 0.50685,
+          "rms_first_2s_g": 0.00032
+        },
+        "NP-HTD": {
+          "peak_abs_g": 0.09859,
+          "rms_first_2s_g": 0.000328
+        },
+        "NP-KTM": {
+          "peak_abs_g": 0.14745,
+          "rms_first_2s_g": 0.000353
+        },
+        "NP-NWK": {
+          "peak_abs_g": 0.15754,
+          "rms_first_2s_g": 0.000359
+        }
+      },
+      "sample_rate_hz": 100,
+      "scenario_id": 0,
+      "sha256": "5966b1d1fb5427db622219187a5b2ae1354d8ed0fb9527753974d67471d9d73c",
+      "stations": {
+        "NP-DHK": {
+          "hypocentral_km": 105.438,
+          "model_pga_s_g": 0.1664,
+          "p_arrival_s": 17.573,
+          "s_arrival_s": 30.562
+        },
+        "NP-GRK": {
+          "hypocentral_km": 15.0,
+          "model_pga_s_g": 0.7677,
+          "p_arrival_s": 2.5,
+          "s_arrival_s": 4.348
+        },
+        "NP-HTD": {
+          "hypocentral_km": 94.678,
+          "model_pga_s_g": 0.1844,
+          "p_arrival_s": 15.78,
+          "s_arrival_s": 27.443
+        },
+        "NP-KTM": {
+          "hypocentral_km": 82.806,
+          "model_pga_s_g": 0.2092,
+          "p_arrival_s": 13.801,
+          "s_arrival_s": 24.002
+        },
+        "NP-NWK": {
+          "hypocentral_km": 57.271,
+          "model_pga_s_g": 0.2918,
+          "p_arrival_s": 9.545,
+          "s_arrival_s": 16.6
+        }
+      },
+      "type": "earthquake",
+      "vp_kms": 6.0,
+      "vs_kms": 3.45
+    },
+    "kathmandu_local_m62": {
+      "bytes": 60064,
+      "csv_sha256": "91b7f8187aa66384cc6ee6d8c86d1ec78d62cf5d61f0bf86c84302cffa6ad7ed",
+      "depth_km": 10.0,
+      "duration_s": 30.0,
+      "epicenter_lat": 27.8,
+      "epicenter_lon": 85.85,
+      "file": "kathmandu_local_m62.bin",
+      "magnitude": 6.2,
+      "num_frames": 3000,
+      "origin_time_s": 3.0,
+      "realised": {
+        "NP-DHK": {
+          "peak_abs_g": 0.04575,
+          "rms_first_2s_g": 0.000357
+        },
+        "NP-GRK": {
+          "peak_abs_g": 0.00549,
+          "rms_first_2s_g": 0.000318
+        },
+        "NP-HTD": {
+          "peak_abs_g": 0.00595,
+          "rms_first_2s_g": 0.000394
+        },
+        "NP-KTM": {
+          "peak_abs_g": 0.02309,
+          "rms_first_2s_g": 0.000294
+        },
+        "NP-NWK": {
+          "peak_abs_g": 0.01987,
+          "rms_first_2s_g": 0.000381
+        }
+      },
+      "sample_rate_hz": 100,
+      "scenario_id": 1,
+      "sha256": "b4b6abf5eeedf28ee9670327fc1eec6ba0b90a955499c743161d9ade83e93735",
+      "stations": {
+        "NP-DHK": {
+          "hypocentral_km": 37.948,
+          "model_pga_s_g": 0.0783,
+          "p_arrival_s": 9.325,
+          "s_arrival_s": 13.999
+        },
+        "NP-GRK": {
+          "hypocentral_km": 120.489,
+          "model_pga_s_g": 0.0279,
+          "p_arrival_s": 23.081,
+          "s_arrival_s": 37.924
+        },
+        "NP-HTD": {
+          "hypocentral_km": 90.998,
+          "model_pga_s_g": 0.0365,
+          "p_arrival_s": 18.166,
+          "s_arrival_s": 29.376
+        },
+        "NP-KTM": {
+          "hypocentral_km": 53.579,
+          "model_pga_s_g": 0.0589,
+          "p_arrival_s": 11.93,
+          "s_arrival_s": 18.53
+        },
+        "NP-NWK": {
+          "hypocentral_km": 69.414,
+          "model_pga_s_g": 0.0469,
+          "p_arrival_s": 14.569,
+          "s_arrival_s": 23.12
+        }
+      },
+      "type": "earthquake",
+      "vp_kms": 6.0,
+      "vs_kms": 3.45
+    },
+    "quiet_baseline": {
+      "bytes": 50064,
+      "csv_sha256": "0b3c8475351d9588a350f1779aad92417a59e62c40e54ffa3d3745bad9423889",
+      "duration_s": 25.0,
+      "file": "quiet_baseline.bin",
+      "num_frames": 2500,
+      "realised": {
+        "NP-DHK": {
+          "peak_abs_g": 0.00124,
+          "rms_first_2s_g": 0.000371
+        },
+        "NP-GRK": {
+          "peak_abs_g": 0.00121,
+          "rms_first_2s_g": 0.000289
+        },
+        "NP-HTD": {
+          "peak_abs_g": 0.00137,
+          "rms_first_2s_g": 0.000354
+        },
+        "NP-KTM": {
+          "peak_abs_g": 0.00124,
+          "rms_first_2s_g": 0.000334
+        },
+        "NP-NWK": {
+          "peak_abs_g": 0.00118,
+          "rms_first_2s_g": 0.000392
+        }
+      },
+      "sample_rate_hz": 100,
+      "scenario_id": 3,
+      "sha256": "69f67212846811fd5ef999c966ea44f2e04fd181501691aba9e915cf48b8898c",
+      "type": "quiet"
+    },
+    "truck_false_alarm": {
+      "bytes": 50064,
+      "csv_sha256": "1242570f8edcd07af7e91888bbc10e29e09fd38d922215d7b1cee4c75beb26a0",
+      "duration_s": 25.0,
+      "file": "truck_false_alarm.bin",
+      "nominal_peak_g": 0.09,
+      "num_frames": 2500,
+      "realised": {
+        "NP-DHK": {
+          "peak_abs_g": 0.00132,
+          "rms_first_2s_g": 0.000382
+        },
+        "NP-GRK": {
+          "peak_abs_g": 0.00104,
+          "rms_first_2s_g": 0.000339
+        },
+        "NP-HTD": {
+          "peak_abs_g": 0.0012,
+          "rms_first_2s_g": 0.000323
+        },
+        "NP-KTM": {
+          "peak_abs_g": 0.05645,
+          "rms_first_2s_g": 0.000334
+        },
+        "NP-NWK": {
+          "peak_abs_g": 0.00138,
+          "rms_first_2s_g": 0.000343
+        }
+      },
+      "sample_rate_hz": 100,
+      "scenario_id": 2,
+      "sha256": "860971d3922f9b8485617a877398580732b104ec46ac4e9a801c6e92da2d60c3",
+      "station": "NP-KTM",
+      "transient_duration_s": 3.0,
+      "transient_start_s": 6.0,
+      "type": "local_noise"
+    }
+  },
+  "synthetic": true
+}
