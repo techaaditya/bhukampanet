@@ -61,14 +61,38 @@ static inline void shm_write_end(bhukampa_seq_t *seq)
     atomic_store_explicit(seq, s + 1, memory_order_release); /* even */
 }
 
-/* Reader: returns a stable (even) sequence value to compare against. */
+/*
+ * Reader: returns a stable (even) sequence value to compare against. If the
+ * counter stays odd far longer than any live writer holds it (the writer was
+ * killed mid-update and has not been respawned yet), give up after a bounded
+ * spin and return the odd value: the snapshot is then possibly stale or torn,
+ * but a reader can never hang on a dead writer.
+ */
+#define BHUKAMPA_SEQ_SPIN_LIMIT 2000000u
+
 static inline uint64_t shm_read_begin(const bhukampa_seq_t *seq)
 {
     uint64_t s;
+    uint32_t spins = 0;
     do {
         s = atomic_load_explicit(seq, memory_order_acquire);
-    } while (s & 1u);
+    } while ((s & 1u) && ++spins < BHUKAMPA_SEQ_SPIN_LIMIT);
     return s;
+}
+
+/*
+ * Writer start-up: a predecessor killed inside shm_write_begin()/end() leaves
+ * the counter odd. Each section has exactly one writer, so the new owner makes
+ * it even again before its first write. Returns 1 if a repair was needed.
+ */
+static inline int shm_repair_seq(bhukampa_seq_t *seq)
+{
+    uint64_t s = atomic_load_explicit(seq, memory_order_acquire);
+    if (s & 1u) {
+        atomic_store_explicit(seq, s + 1, memory_order_release);
+        return 1;
+    }
+    return 0;
 }
 
 /* Reader: non-zero if the section changed while it was being copied. */

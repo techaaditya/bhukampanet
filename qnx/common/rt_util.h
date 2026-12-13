@@ -64,6 +64,9 @@ void rt_record_latency_us(bhukampa_latency_stats_t *s, uint32_t us);
 void rt_latency_percentiles(const bhukampa_latency_stats_t *s,
                             uint32_t *p50_us, uint32_t *p99_us);
 
+/* Exact nearest-rank percentile (1..100) over the retained window; 0 if empty. */
+uint32_t rt_latency_percentile_us(const bhukampa_latency_stats_t *s, unsigned pct);
+
 /* Upper bound (exclusive, us) of histogram bucket i; 0 for the open last bucket. */
 uint32_t rt_latency_bucket_edge_us(int i);
 

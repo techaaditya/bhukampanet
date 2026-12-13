@@ -213,6 +213,9 @@ int main(int argc, char **argv)
         return 1;
     }
     ipc_client_init(&d.quorum, d.shm, BHUKAMPA_IPC_SLOT_QUORUMD);
+    if (shm_repair_seq(&d.shm->mesh.seq) | shm_repair_seq(&d.shm->detect_stats.seq)) {
+        rt_log(RT_LOG_WARN, "detectd: repaired a section left odd by an unclean death");
+    }
 
     if (use_rt) {
         if (rt_lock_memory() != 0) {

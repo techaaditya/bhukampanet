@@ -240,6 +240,24 @@ int main(int argc, char **argv)
         }
     }
 
+    /* A predecessor killed mid-write leaves a section counter odd: repair our own sections. */
+    int rep_alert = shm_repair_seq(&d.shm->alert.seq);
+    int rep_stats = shm_repair_seq(&d.shm->stats.seq);
+    int rep_ledger = shm_repair_seq(&d.shm->ledger.seq);
+    if (rep_ledger) {
+        /* The interrupted append may have half-overwritten the oldest slot of a wrapped ring. */
+        bhukampa_ledger_ring_t *lc = malloc(sizeof(*lc));
+        if (lc) {
+            bhukampa_ledger_snapshot(&d.shm->ledger, lc);
+            if (bhukampa_ledger_verify(lc) == 1 && d.shm->ledger.count > 0) {
+                shm_write_begin(&d.shm->ledger.seq);
+                d.shm->ledger.count--;
+                shm_write_end(&d.shm->ledger.seq);
+            }
+            free(lc);
+        }
+    }
+
     bhukampa_control_t c;
     shm_snapshot(&c, &d.shm->control, sizeof(c), &d.shm->control.seq);
     d.last_reset_gen = c.reset_generation;
@@ -265,6 +283,12 @@ int main(int argc, char **argv)
                  bhukampa_scenario_label((int)d.q.scenario), rt_runtime_name());
         ledger_log(&d, EVT_SCENARIO_START, buf);
         publish(&d, 0.0);
+    }
+    if (rep_alert || rep_stats || rep_ledger) {
+        snprintf(buf, sizeof(buf), "seqlock repaired after unclean death (alert=%d stats=%d ledger=%d)",
+                 rep_alert, rep_stats, rep_ledger);
+        ledger_log(&d, EVT_PROCESS_RECOVERY, buf);
+        rt_log(RT_LOG_WARN, "quorumd: %s", buf);
     }
     if (drain_recovery(&d) > 0) {
         publish(&d, d.last_mesh_t);

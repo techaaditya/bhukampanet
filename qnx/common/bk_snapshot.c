@@ -248,9 +248,10 @@ static void json_latency(jb_t *j, const char *name, const bhukampa_latency_stats
 {
     uint32_t p50 = 0, p99 = 0;
     rt_latency_percentiles(v, &p50, &p99);
-    jb_f(j, "\"%s\":{\"count\":%llu,\"min_us\":%u,\"p50_us\":%u,\"p99_us\":%u,\"max_us\":%u,"
+    jb_f(j, "\"%s\":{\"count\":%llu,\"min_us\":%u,\"p50_us\":%u,\"p95_us\":%u,\"p99_us\":%u,\"max_us\":%u,"
             "\"deadline_misses\":%llu,\"histogram\":[",
-         name, (unsigned long long)v->sample_count, v->sample_count ? v->min_us : 0u, p50, p99,
+         name, (unsigned long long)v->sample_count, v->sample_count ? v->min_us : 0u, p50,
+         rt_latency_percentile_us(v, 95), p99,
          v->max_us, (unsigned long long)v->deadline_misses);
     for (int i = 0; i < BHUKAMPA_HIST_BUCKETS; i++) {
         jb_f(j, "%s%u", i ? "," : "", v->histogram[i]);

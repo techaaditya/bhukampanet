@@ -421,6 +421,9 @@ int main(int argc, char **argv)
         rt_log(RT_LOG_ERROR, "seismorm: cannot map %s: %s", BHUKAMPA_SHM_NAME, strerror(errno));
         return 1;
     }
+    if (shm_repair_seq(&g_shm->control.seq)) {
+        rt_log(RT_LOG_WARN, "seismorm: repaired the control section left odd by an unclean death");
+    }
     if (use_rt) {
         if (rt_lock_memory() != 0) {
             rt_log(RT_LOG_WARN, "seismorm: mlockall failed: %s", strerror(errno));

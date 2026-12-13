@@ -206,7 +206,17 @@ static void test_documents(void)
     n = bk_json_stats(s, buf, BK_JSON_STATS_MAX);
     CHECK(!bk_json_truncated() && n == strlen(buf) && json_valid(buf));
     CHECK(strstr(buf, "\"detect_to_quorum\":{\"count\":2") && strstr(buf, "\"sample_to_detect\":{\"count\":1"));
-    CHECK(strstr(buf, "\"p99_us\":450") != NULL);
+    CHECK(strstr(buf, "\"p99_us\":450") != NULL && strstr(buf, "\"p95_us\":450") != NULL);
+    {
+        bhukampa_latency_stats_t *w = calloc(1, sizeof(*w));
+        for (uint32_t i = 1; i <= 100; i++) rt_record_latency_us(w, i);
+        CHECK(rt_latency_percentile_us(w, 50) == 50 && rt_latency_percentile_us(w, 95) == 95);
+        CHECK(rt_latency_percentile_us(w, 99) == 99 && rt_latency_percentile_us(w, 100) == 100);
+        CHECK(rt_latency_percentile_us(w, 0) == 0 && rt_latency_percentile_us(w, 101) == 0);
+        bhukampa_latency_stats_t *z = calloc(1, sizeof(*z));
+        CHECK(rt_latency_percentile_us(z, 95) == 0);
+        free(w); free(z);
+    }
 
     n = bk_json_ledger(s, buf, BK_JSON_LEDGER_MAX);
     CHECK(!bk_json_truncated() && n == strlen(buf) && json_valid(buf));
@@ -325,6 +335,26 @@ static void test_ctl_ops(void)
     free(s);
 }
 
+static void test_seqlock_repair(void)
+{
+    printf("[seqlock] dead-writer handling\n");
+    bhukampa_shm_t *s = make_vault();
+    fill_vault(s);
+    /* A writer killed inside shm_write_begin()/end() leaves the counter odd. */
+    shm_write_begin(&s->alert.seq);
+    CHECK((s->alert.seq & 1u) == 1u);
+    bhukampa_alert_state_t a;
+    shm_snapshot(&a, &s->alert, sizeof(a), &s->alert.seq);   /* must return, not hang */
+    CHECK(a.alert_id == 1);
+    char *buf = malloc(BK_JSON_STATUS_MAX);
+    bk_json_status(s, buf, BK_JSON_STATUS_MAX);              /* readers survive a dead writer */
+    CHECK(json_valid(buf));
+    free(buf);
+    CHECK(shm_repair_seq(&s->alert.seq) == 1);
+    CHECK((s->alert.seq & 1u) == 0 && shm_repair_seq(&s->alert.seq) == 0);
+    free(s);
+}
+
 int main(void)
 {
     printf("test_snapshot_ctl (runtime: %s)\n", rt_runtime_name());
@@ -332,6 +362,7 @@ int main(void)
     test_documents();
     test_truncation();
     test_ctl_ops();
+    test_seqlock_repair();
     printf("%d checks, %d failed\n", g_checks, g_failed);
     return g_failed ? 1 : 0;
 }

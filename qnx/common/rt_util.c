@@ -280,3 +280,16 @@ void rt_latency_percentiles(const bhukampa_latency_stats_t *s,
     *p50_us = tmp[(i50 ? i50 : 1u) - 1u];
     *p99_us = tmp[(i99 ? i99 : 1u) - 1u];
 }
+
+uint32_t rt_latency_percentile_us(const bhukampa_latency_stats_t *s, unsigned pct)
+{
+    uint32_t n = s->window_head < BHUKAMPA_LATENCY_WINDOW ? s->window_head : BHUKAMPA_LATENCY_WINDOW;
+    uint32_t tmp[BHUKAMPA_LATENCY_WINDOW];
+    if (n == 0 || pct == 0 || pct > 100) {
+        return 0;
+    }
+    memcpy(tmp, s->window_us, n * sizeof(uint32_t));
+    qsort(tmp, n, sizeof(uint32_t), cmp_u32);
+    uint32_t i = (n * pct + 99u) / 100u;   /* ceil(pct/100 * n) */
+    return tmp[(i ? i : 1u) - 1u];
+}
