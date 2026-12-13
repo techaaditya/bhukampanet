@@ -35,9 +35,16 @@
 #define BHUKAMPA_KM_PER_DEG_LAT    110.574
 #define BHUKAMPA_KM_PER_DEG_LON    98.5465 /* 111.320 * cos(27.7172 deg) */
 
-/* QNX name-space / channel names. */
-#define BHUKAMPA_NAME_DETECTD      "bhukampa_detectd"
-#define BHUKAMPA_NAME_QUORUMD      "bhukampa_quorumd"
+/* SCHED_FIFO priority ladder (higher number = higher priority). */
+#define BHUKAMPA_PRIO_SUPERVISORD  62
+#define BHUKAMPA_PRIO_QUORUMD      55
+#define BHUKAMPA_PRIO_DETECTD      50
+#define BHUKAMPA_PRIO_SENSORD      45
+#define BHUKAMPA_PRIO_SEISMORM     25
+#define BHUKAMPA_PRIO_BRIDGED      12
+#define BHUKAMPA_PRIO_STORMD       10
+
+/* Resource-manager mount point. */
 #define BHUKAMPA_DEV_DIR           "/dev/bhukampa"
 
 /* ------------------------------------------------------- station topology */
@@ -181,7 +188,7 @@ typedef struct {
     uint16_t type;                 /* BHUKAMPA_MSG_TRIGGER */
     uint16_t version;
     uint32_t station_idx;
-    uint32_t flags;                /* bit0 = trigger onset, bit1 = detrigger */
+    uint32_t flags;                /* BHUKAMPA_TRIG_* bits */
     uint64_t t_sensor_ns;          /* origin stamp, carried for latency proof */
     uint64_t t_detect_ns;          /* rt_now_ns() when detectd decided */
     double   trigger_time_s;       /* scenario time of trigger onset */
@@ -193,6 +200,7 @@ typedef struct {
 
 #define BHUKAMPA_TRIG_ONSET     0x1u
 #define BHUKAMPA_TRIG_DETRIGGER 0x2u
+#define BHUKAMPA_TRIG_PD_UPDATE 0x4u /* 1.5 s Pd / tau_c window finished */
 
 /* Reply used on every synchronous MsgSend(). */
 typedef struct {

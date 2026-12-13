@@ -16,8 +16,10 @@
  *   alert     quorumd     seismorm, bridged, supervisord
  *   mesh      detectd     quorumd, seismorm, bridged
  *   control   seismorm    sensord, detectd, quorumd, stormd
- *   stats     quorumd     seismorm, bridged
+ *   stats     quorumd     seismorm, bridged   (detection-to-quorum latency)
+ *   dstats    detectd     seismorm, bridged   (sample-to-detect latency)
  *   ledger    quorumd     seismorm, bridged
+ *   ipc       each server publishes only its own slot (single atomic word)
  *
  * supervisor_restarts / last_restart_ms inside `stats` are written only by
  * supervisord with single aligned 32-bit stores and are NOT covered by the
@@ -149,6 +151,22 @@ typedef struct {
     bhukampa_latency_stats_t v;
 } bhukampa_stats_block_t;
 
+/* -------------------------------------------------------------- ipc section */
+/*
+ * Rendezvous for QNX message passing. Servers create their channel with
+ * ChannelCreate(_NTO_CHF_FIXED_PRIORITY | ...) (name_attach() cannot set that
+ * flag) and publish (pid, chid) here; clients ConnectAttach() to it and, on
+ * EBADF/ESRCH after a restart, simply re-read the slot. Each slot is one
+ * atomic word: (uint32 pid << 32) | uint32 chid; 0 = not published.
+ */
+#define BHUKAMPA_IPC_SLOT_DETECTD 0
+#define BHUKAMPA_IPC_SLOT_QUORUMD 1
+#define BHUKAMPA_IPC_SLOTS        2
+
+typedef struct {
+    _Atomic uint64_t slot[BHUKAMPA_IPC_SLOTS];
+} bhukampa_ipc_t;
+
 /* ----------------------------------------------------------- ledger section */
 typedef struct {
     uint64_t seq_no;               /* 0-based, strictly increasing */
@@ -182,6 +200,8 @@ typedef struct {
     bhukampa_mesh_t        mesh;
     bhukampa_control_t     control;
     bhukampa_stats_block_t stats;
+    bhukampa_stats_block_t detect_stats;
+    bhukampa_ipc_t         ipc;
     bhukampa_ledger_ring_t ledger;
 } bhukampa_shm_t;
 
