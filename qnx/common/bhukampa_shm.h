@@ -1,0 +1,193 @@
+/*
+ * bhukampa_shm.h - BhukampaNet shared-memory vault (/bhukampa_shm).
+ *
+ * The vault is created with shm_open()+mmap() and outlives any single
+ * process, so alert latches and the hash-chained ledger survive a
+ * `slay -9` of the daemon that wrote them. A restarted daemon finds a valid
+ * magic/version and resumes from the latched state instead of re-initialising.
+ *
+ * Concurrency model: every section has exactly one writer process and its own
+ * seqlock counter (even = stable, odd = writer active). Readers never block
+ * writers and never take a lock; they copy the section and retry if the
+ * counter moved. The top-level `generation` counter is bumped on any change
+ * so pollers (bridged, seismorm) can cheaply detect "nothing new".
+ *
+ *   section   writer      reader(s)
+ *   alert     quorumd     seismorm, bridged, supervisord
+ *   mesh      detectd     quorumd, seismorm, bridged
+ *   control   seismorm    sensord, detectd, quorumd, stormd
+ *   stats     quorumd     seismorm, bridged
+ *   ledger    quorumd     seismorm, bridged
+ *
+ * supervisor_restarts / last_restart_ms inside `stats` are written only by
+ * supervisord with single aligned 32-bit stores and are NOT covered by the
+ * stats seqlock (plain word stores are atomic on x86_64 and aarch64).
+ */
+#ifndef BHUKAMPA_SHM_H
+#define BHUKAMPA_SHM_H
+
+#include <stdatomic.h>
+#include <stdint.h>
+#include <string.h>
+
+#include "bhukampa_proto.h"
+
+#define BHUKAMPA_SHM_NAME        "/bhukampa_shm"
+#define BHUKAMPA_SHM_MAGIC       0x4248554Bu /* "KUHB" little-endian */
+#define BHUKAMPA_SHM_VERSION     1u
+
+#define BHUKAMPA_RING_SAMPLES    128
+#define BHUKAMPA_LEDGER_ENTRIES  128
+#define BHUKAMPA_SUMMARY_LEN     96
+#define BHUKAMPA_HASH_HEX_LEN    65  /* 64 hex digits + NUL */
+
+typedef _Atomic uint64_t bhukampa_seq_t;
+
+/* ------------------------------------------------------------- seqlock API */
+
+/* Writer: bracket every update of one section. Single writer per section. */
+static inline void shm_write_begin(bhukampa_seq_t *seq)
+{
+    uint64_t s = atomic_load_explicit(seq, memory_order_relaxed);
+    atomic_store_explicit(seq, s + 1, memory_order_relaxed); /* odd */
+    atomic_thread_fence(memory_order_release);
+}
+
+static inline void shm_write_end(bhukampa_seq_t *seq)
+{
+    uint64_t s = atomic_load_explicit(seq, memory_order_relaxed);
+    atomic_store_explicit(seq, s + 1, memory_order_release); /* even */
+}
+
+/* Reader: returns a stable (even) sequence value to compare against. */
+static inline uint64_t shm_read_begin(const bhukampa_seq_t *seq)
+{
+    uint64_t s;
+    do {
+        s = atomic_load_explicit(seq, memory_order_acquire);
+    } while (s & 1u);
+    return s;
+}
+
+/* Reader: non-zero if the section changed while it was being copied. */
+static inline int shm_read_retry(const bhukampa_seq_t *seq, uint64_t begin)
+{
+    atomic_thread_fence(memory_order_acquire);
+    return atomic_load_explicit(seq, memory_order_relaxed) != begin;
+}
+
+/* Copy `n` bytes of a seqlock-protected section into `dst`, retrying. */
+static inline void shm_snapshot(void *dst, const void *src, size_t n,
+                                const bhukampa_seq_t *seq)
+{
+    uint64_t s;
+    do {
+        s = shm_read_begin(seq);
+        memcpy(dst, src, n);
+    } while (shm_read_retry(seq, s));
+}
+
+/* ------------------------------------------------------------ alert section */
+typedef struct {
+    bhukampa_seq_t seq;
+    uint32_t tier;                 /* bhukampa_tier_t */
+    uint32_t quorum_count;         /* causally consistent triggered stations */
+    uint32_t latched;              /* 1 once a tier>=2 alert is latched */
+    uint32_t alert_id;             /* increments per newly latched alert */
+    uint32_t dispatch_count;       /* relay trips; must equal alert_id count */
+    uint32_t scenario;             /* active bhukampa_scenario_t */
+    uint32_t false_alarm_rejections;
+    uint32_t reserved0;
+    double   triangulated_lat;
+    double   triangulated_lon;
+    double   origin_time_s;        /* estimated t0 in scenario time */
+    float    est_mw;
+    float    epicenter_err_km;     /* grid residual proxy, informational */
+    float    facility_eta_s[BHUKAMPA_NUM_FACILITIES]; /* S-wave countdown */
+    uint32_t reserved1;
+    uint64_t last_update_ns;
+} bhukampa_alert_state_t;
+
+/* ------------------------------------------------------------- mesh section */
+typedef struct {
+    float    accel_g;              /* latest raw sample */
+    float    filtered_g;           /* latest bandpassed sample */
+    float    sta_lta_ratio;
+    float    peak_g;               /* peak |filtered| since trigger onset */
+    float    pd_cm;
+    float    tau_c_s;
+    uint32_t triggered;            /* 1 while the station is in trigger */
+    uint32_t reserved;
+    double   trigger_time_s;       /* scenario time of last trigger onset */
+    uint64_t last_heartbeat_ns;
+    uint64_t ring_count;           /* total samples ever pushed */
+    float    ring_g[BHUKAMPA_RING_SAMPLES]; /* raw samples for the UI */
+} bhukampa_station_state_t;
+
+typedef struct {
+    bhukampa_seq_t seq;
+    double   scenario_time_s;      /* time of the newest sample */
+    uint32_t frame_idx;
+    uint32_t reserved;
+    bhukampa_station_state_t stations[BHUKAMPA_NUM_STATIONS];
+} bhukampa_mesh_t;
+
+/* ---------------------------------------------------------- control section */
+typedef struct {
+    bhukampa_seq_t seq;
+    uint32_t scenario;             /* requested bhukampa_scenario_t */
+    uint32_t reset_generation;     /* bumped by DCMD_BHUKAMPA_RESET */
+    uint32_t scenario_generation;  /* bumped by DCMD_BHUKAMPA_SCENARIO */
+    uint32_t fault;                /* BHUKAMPA_FAULT_* */
+    uint32_t fault_generation;
+    uint32_t reserved;
+} bhukampa_control_t;
+
+/* ------------------------------------------------------------ stats section */
+typedef struct {
+    bhukampa_seq_t seq;
+    bhukampa_latency_stats_t v;
+} bhukampa_stats_block_t;
+
+/* ----------------------------------------------------------- ledger section */
+typedef struct {
+    uint64_t seq_no;               /* 0-based, strictly increasing */
+    uint64_t ts_ns;
+    uint32_t event_code;           /* bhukampa_event_code_t */
+    uint32_t reserved;
+    char     summary[BHUKAMPA_SUMMARY_LEN];
+    char     prev_hash[BHUKAMPA_HASH_HEX_LEN];
+    char     hash[BHUKAMPA_HASH_HEX_LEN];
+    uint8_t  pad[6];
+} bhukampa_ledger_entry_t;
+
+_Static_assert(sizeof(bhukampa_ledger_entry_t) == 256,
+               "ledger entry must be exactly 256 bytes");
+
+typedef struct {
+    bhukampa_seq_t seq;
+    uint64_t next_seq_no;          /* seq_no the next append will receive */
+    uint32_t count;                /* valid entries, <= BHUKAMPA_LEDGER_ENTRIES */
+    uint32_t reserved;
+    bhukampa_ledger_entry_t entries[BHUKAMPA_LEDGER_ENTRIES];
+} bhukampa_ledger_ring_t;
+
+/* ---------------------------------------------------------------- the vault */
+typedef struct {
+    uint32_t magic;                /* BHUKAMPA_SHM_MAGIC */
+    uint32_t version;              /* BHUKAMPA_SHM_VERSION */
+    bhukampa_seq_t generation;     /* bumped on any section change */
+    uint64_t created_ns;
+    bhukampa_alert_state_t alert;
+    bhukampa_mesh_t        mesh;
+    bhukampa_control_t     control;
+    bhukampa_stats_block_t stats;
+    bhukampa_ledger_ring_t ledger;
+} bhukampa_shm_t;
+
+static inline void shm_bump_generation(bhukampa_shm_t *shm)
+{
+    atomic_fetch_add_explicit(&shm->generation, 1, memory_order_release);
+}
+
+#endif /* BHUKAMPA_SHM_H */
