@@ -1,0 +1,271 @@
+{
+  "schema": 1,
+  "experiment": "scenario_verification_suite",
+  "runtime": "host-posix-sim",
+  "mode": "host",
+  "timestamp_utc": "2026-12-13T16:23:33Z",
+  "git_commit": "unknown",
+  "speed": 1.0,
+  "timing_valid": true,
+  "hardware": {
+    "platform": "Linux-5.15.167.4-microsoft-standard-WSL2-x86_64-with-glibc2.41",
+    "machine": "x86_64",
+    "cpu_model": "13th Gen Intel(R) Core(TM) i5-13420H",
+    "logical_cpus": 12,
+    "container": true,
+    "note": "POSIX host simulation: Linux scheduler, NOT QNX Neutrino"
+  },
+  "disclaimer": "BhukampaNet is an engineering prototype and not a certified life-safety system; do not rely on it for operational earthquake protection. Scenarios are synthetic.",
+  "all_passed": true,
+  "scenarios": {
+    "gorkha": {
+      "final_tier": "CONFIRMED_QUAKE",
+      "alert_id": 1,
+      "dispatch_count": 1,
+      "false_alarm_rejections": 0,
+      "quorum_count": 5,
+      "first_trigger_station": "NP-GRK",
+      "trigger_events": 5,
+      "ledger_chain_ok": true,
+      "ledger_entries": 10,
+      "epicenter": {
+        "lat": 28.23826,
+        "lon": 84.7365,
+        "origin_time_s": 0.016,
+        "est_mw": 7.1
+      },
+      "epicenter_error_km": 1.0,
+      "truth": {
+        "lat": 28.2305,
+        "lon": 84.7314,
+        "mw": 7.8
+      },
+      "regional_alert_eta_tuth_s": 13.9,
+      "checks": {
+        "ledger_chain_ok": true,
+        "confirmed_quake": true,
+        "single_alert_single_dispatch": true,
+        "no_false_alarms": true,
+        "first_station_GRK": true,
+        "epicenter_within_12km": true,
+        "regional_eta_gt_10s": true,
+        "mw_in_7.0_8.3": true
+      },
+      "passed": true,
+      "scenario_file": "gorkha_2015_m78.bin",
+      "frames": 3500,
+      "duration_s": 35.0,
+      "detect_to_quorum_us": {
+        "count": 10,
+        "min_us": 65,
+        "p50_us": 172,
+        "p95_us": 286,
+        "p99_us": 286,
+        "max_us": 286,
+        "deadline_misses": 0
+      },
+      "sample_to_detect_us": {
+        "count": 3500,
+        "min_us": 44,
+        "p50_us": 139,
+        "p95_us": 234,
+        "p99_us": 383,
+        "max_us": 1229,
+        "deadline_misses": 0
+      },
+      "process_log": {
+        "rt_not_granted": 5,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 3590,
+          "sent": 3500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 227,
+          "lateness_max_us": 1445,
+          "reconnects": 1
+        }
+      },
+      "realtime_priorities_granted": false
+    },
+    "local": {
+      "final_tier": "CONFIRMED_QUAKE",
+      "alert_id": 1,
+      "dispatch_count": 1,
+      "false_alarm_rejections": 0,
+      "quorum_count": 5,
+      "first_trigger_station": "NP-DHK",
+      "trigger_events": 5,
+      "ledger_chain_ok": true,
+      "ledger_entries": 10,
+      "epicenter": {
+        "lat": 27.8083,
+        "lon": 85.91208,
+        "origin_time_s": 2.048,
+        "est_mw": 6.57
+      },
+      "epicenter_error_km": 6.18,
+      "truth": {
+        "lat": 27.8,
+        "lon": 85.85,
+        "mw": 6.2
+      },
+      "regional_alert_eta_tuth_s": 3.1,
+      "checks": {
+        "ledger_chain_ok": true,
+        "confirmed_quake": true,
+        "single_alert_single_dispatch": true,
+        "no_false_alarms": true,
+        "first_station_DHK": true,
+        "epicenter_east_of_kathmandu": true,
+        "epicenter_within_15km_regression_bound": true
+      },
+      "passed": true,
+      "scenario_file": "kathmandu_local_m62.bin",
+      "frames": 3000,
+      "duration_s": 30.0,
+      "detect_to_quorum_us": {
+        "count": 10,
+        "min_us": 56,
+        "p50_us": 150,
+        "p95_us": 336,
+        "p99_us": 336,
+        "max_us": 336,
+        "deadline_misses": 0
+      },
+      "sample_to_detect_us": {
+        "count": 3000,
+        "min_us": 60,
+        "p50_us": 145,
+        "p95_us": 258,
+        "p99_us": 471,
+        "max_us": 1054,
+        "deadline_misses": 0
+      },
+      "process_log": {
+        "rt_not_granted": 5,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 3083,
+          "sent": 3000,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 234,
+          "lateness_max_us": 2261,
+          "reconnects": 1
+        }
+      },
+      "realtime_priorities_granted": false
+    },
+    "truck": {
+      "final_tier": "NOMINAL",
+      "alert_id": 0,
+      "dispatch_count": 0,
+      "false_alarm_rejections": 1,
+      "quorum_count": 0,
+      "first_trigger_station": "NP-KTM",
+      "trigger_events": 1,
+      "ledger_chain_ok": true,
+      "ledger_entries": 3,
+      "checks": {
+        "ledger_chain_ok": true,
+        "no_regional_alert": true,
+        "one_noise_rejection": true,
+        "first_station_KTM": true
+      },
+      "passed": true,
+      "scenario_file": "truck_false_alarm.bin",
+      "frames": 2500,
+      "duration_s": 25.0,
+      "detect_to_quorum_us": {
+        "count": 3,
+        "min_us": 81,
+        "p50_us": 86,
+        "p95_us": 259,
+        "p99_us": 259,
+        "max_us": 259,
+        "deadline_misses": 0
+      },
+      "sample_to_detect_us": {
+        "count": 2500,
+        "min_us": 49,
+        "p50_us": 140,
+        "p95_us": 234,
+        "p99_us": 546,
+        "max_us": 1283,
+        "deadline_misses": 0
+      },
+      "process_log": {
+        "rt_not_granted": 5,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 2572,
+          "sent": 2500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 232,
+          "lateness_max_us": 1505,
+          "reconnects": 1
+        }
+      },
+      "realtime_priorities_granted": false
+    },
+    "quiet": {
+      "final_tier": "NOMINAL",
+      "alert_id": 0,
+      "dispatch_count": 0,
+      "false_alarm_rejections": 0,
+      "quorum_count": 0,
+      "first_trigger_station": null,
+      "trigger_events": 0,
+      "ledger_chain_ok": true,
+      "ledger_entries": 1,
+      "checks": {
+        "ledger_chain_ok": true,
+        "no_triggers": true,
+        "nominal": true,
+        "no_false_alarms": true
+      },
+      "passed": true,
+      "scenario_file": "quiet_baseline.bin",
+      "frames": 2500,
+      "duration_s": 25.0,
+      "detect_to_quorum_us": {
+        "count": 0,
+        "min_us": 0,
+        "p50_us": 0,
+        "p95_us": 0,
+        "p99_us": 0,
+        "max_us": 0,
+        "deadline_misses": 0
+      },
+      "sample_to_detect_us": {
+        "count": 2500,
+        "min_us": 61,
+        "p50_us": 145,
+        "p95_us": 237,
+        "p99_us": 530,
+        "max_us": 1404,
+        "deadline_misses": 0
+      },
+      "process_log": {
+        "rt_not_granted": 5,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 2578,
+          "sent": 2500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 240,
+          "lateness_max_us": 1258,
+          "reconnects": 1
+        }
+      },
+      "realtime_priorities_granted": false
+    }
+  }
+}
