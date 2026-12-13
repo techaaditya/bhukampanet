@@ -36,7 +36,7 @@
 
 #define BHUKAMPA_SHM_NAME        "/bhukampa_shm"
 #define BHUKAMPA_SHM_MAGIC       0x4248554Bu /* "KUHB" little-endian */
-#define BHUKAMPA_SHM_VERSION     1u
+#define BHUKAMPA_SHM_VERSION     2u /* v2: alert section carries the event record */
 
 #define BHUKAMPA_RING_SAMPLES    128
 #define BHUKAMPA_LEDGER_ENTRIES  128
@@ -108,6 +108,15 @@ typedef struct {
     float    facility_eta_s[BHUKAMPA_NUM_FACILITIES]; /* S-wave countdown */
     uint32_t reserved1;
     uint64_t last_update_ns;
+    /* Event record so a respawned quorumd rebuilds the identical state. */
+    uint32_t event_mask;           /* stations with an accepted onset */
+    uint32_t pd_mask;              /* stations with a valid Pd / tau_c */
+    double   station_trig_s[BHUKAMPA_NUM_STATIONS];
+    float    station_pd_cm[BHUKAMPA_NUM_STATIONS];
+    float    station_tau_c_s[BHUKAMPA_NUM_STATIONS];
+    float    station_peak_g[BHUKAMPA_NUM_STATIONS];
+    uint32_t confirmed_n;
+    uint32_t reserved2;
 } bhukampa_alert_state_t;
 
 /* ------------------------------------------------------------- mesh section */
