@@ -54,6 +54,13 @@ void rt_log(int level, const char *fmt, ...)
  */
 bhukampa_shm_t *rt_shm_map(int create, int *adopted);
 
+/*
+ * Map the vault READ-ONLY (O_RDONLY / PROT_READ) for network-facing readers
+ * such as bridged: a bug or exploit there cannot corrupt the latches or the
+ * ledger. Returns NULL (errno set) if the vault does not exist or is invalid.
+ */
+bhukampa_shm_t *rt_shm_map_ro(void);
+
 /* Remove the vault name (host tests / clean restart only). */
 void rt_shm_unlink(void);
 

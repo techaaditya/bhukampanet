@@ -207,6 +207,35 @@ bhukampa_shm_t *rt_shm_map(int create, int *adopted)
     return shm;
 }
 
+bhukampa_shm_t *rt_shm_map_ro(void)
+{
+    int fd = shm_open(BHUKAMPA_SHM_NAME, O_RDONLY, 0);
+    if (fd < 0) {
+        return NULL;
+    }
+    struct stat st;
+    if (fstat(fd, &st) != 0 || (size_t)st.st_size < sizeof(bhukampa_shm_t)) {
+        close(fd);
+        errno = ENOENT;
+        return NULL;
+    }
+    void *p = mmap(NULL, sizeof(bhukampa_shm_t), PROT_READ, MAP_SHARED, fd, 0);
+    int e = errno;
+    close(fd);
+    if (p == MAP_FAILED) {
+        errno = e;
+        return NULL;
+    }
+    const bhukampa_shm_t *shm = (const bhukampa_shm_t *)p;
+    if (__atomic_load_n(&shm->magic, __ATOMIC_ACQUIRE) != BHUKAMPA_SHM_MAGIC ||
+        shm->version != BHUKAMPA_SHM_VERSION) {
+        munmap(p, sizeof(bhukampa_shm_t));
+        errno = EINVAL;
+        return NULL;
+    }
+    return (bhukampa_shm_t *)p;
+}
+
 void rt_shm_unlink(void)
 {
     shm_unlink(BHUKAMPA_SHM_NAME);

@@ -34,6 +34,52 @@ size_t bk_json_mesh(const bhukampa_shm_t *shm, char *buf, size_t cap);
 size_t bk_json_stats(const bhukampa_shm_t *shm, char *buf, size_t cap);
 size_t bk_json_ledger(const bhukampa_shm_t *shm, char *buf, size_t cap);
 
+/* ------------------------------------------------------- bridged telemetry */
+/*
+ * Newline-delimited JSON for the host bridge. The first line to a new client is
+ * a "hello" (static topology, histogram bucket edges, the full retained
+ * ledger); then a "frame" every 50 ms. Each frame carries ONLY the raw samples
+ * produced since the previous frame (5 per station at 100 Hz / 20 Hz), tagged
+ * with the absolute sample index, so the receiver rebuilds a seamless 100 Hz
+ * trace and can see any gap.
+ */
+#define BK_JSON_FRAME_MAX 40960
+#define BK_JSON_HELLO_MAX 98304
+#define BK_LEDGER_TAIL    10
+
+typedef struct {
+    uint64_t last_ring[BHUKAMPA_NUM_STATIONS]; /* ring_count already sent */
+    uint64_t seq;                              /* frame counter */
+    uint64_t cache_ns;                         /* last refresh of the cached block below */
+    uint32_t q_p50, q_p95, q_p99, s_p50, s_p95, s_p99;
+    int      chain_ok;
+} bk_bridge_state_t;
+
+void bk_bridge_init(bk_bridge_state_t *st);
+size_t bk_json_hello(const bhukampa_shm_t *shm, char *buf, size_t cap);
+size_t bk_json_frame(bk_bridge_state_t *st, const bhukampa_shm_t *shm, uint64_t now_ns,
+                     char *buf, size_t cap);
+
+/* Control commands from the host: one flat JSON object per line. */
+typedef enum { BK_CMD_NONE = 0, BK_CMD_SCENARIO, BK_CMD_RESET, BK_CMD_STORM, BK_CMD_KILL } bk_cmd_kind_t;
+
+typedef struct {
+    bk_cmd_kind_t kind;
+    uint32_t      arg;        /* scenario id / fault code to send via bk_remote_ctl */
+    uint32_t      ctl_cmd;    /* BK_HOST_CMD_* */
+} bk_cmd_t;
+
+/* Strictly parse and validate one line. 0 on success, else an errno (EINVAL). */
+int bk_parse_command(const char *line, size_t len, bk_cmd_t *out);
+
+/*
+ * Parse + execute through `ctl` (bk_remote_ctl in production) and write an
+ * acknowledgement line {"type":"ack","ok":bool,...}\n into `reply`.
+ * Returns the reply length.
+ */
+size_t bk_run_command(const char *line, size_t len, int (*ctl)(uint32_t, uint32_t),
+                      char *reply, size_t cap);
+
 /* 1 if the last builder call on this thread ran out of space. */
 int bk_json_truncated(void);
 
@@ -52,6 +98,14 @@ int bk_parse_fault(const char *name);      /* -1 if unknown */
 int bk_ctl_reset(bhukampa_shm_t *shm);
 int bk_ctl_scenario(bhukampa_shm_t *shm, uint32_t magic, uint32_t scenario);
 int bk_ctl_fault(bhukampa_shm_t *shm, uint32_t magic, uint32_t fault);
+
+/*
+ * Operator-side client for the control path: devctl() on /dev/bhukampa/ctl on
+ * QNX, the Unix control socket on the host. cmd is BK_HOST_CMD_*, arg the
+ * scenario / fault code. Returns 0 or an errno value. Shared by bhukampa_ctl and
+ * bridged, which holds no privilege of its own.
+ */
+int bk_remote_ctl(uint32_t cmd, uint32_t arg);
 
 /* Fill the reply for DCMD_BHUKAMPA_GET_STATS (detection-to-quorum latency). */
 void bk_get_stats(const bhukampa_shm_t *shm, bhukampa_stats_reply_t *out);

@@ -13,6 +13,10 @@
  * skipped if the binary is absent) -> sensord. A worker that dies 8 times
  * within 5 s is given up on (logged) instead of fork-bombing the target.
  *
+ * Requests: a hardened bridged cannot signal or spawn, so operator requests
+ * (kill detectd/quorumd as a fault injection, start/stop stormd) arrive as a word
+ * in the vault plus SIGUSR1 from seismorm, and only this process acts on them.
+ *
  * Shutdown: a dedicated thread owns SIGINT/SIGTERM, sends SIGTERM to every
  * worker (SIGKILL after a grace period) and the reaper loop drains the exits;
  * the vault is unlinked unless -k was given.
@@ -45,6 +49,7 @@ extern char **environ;
 #define LOOP_MAX_RESTARTS 8
 #define READY_TIMEOUT_NS  1000000000ULL
 #define TERM_GRACE_MS     2500
+#define STORM_DURATION_S  600
 
 typedef struct {
     const char *name;
@@ -70,6 +75,8 @@ static bhukampa_shm_t *g_shm;
 static pthread_mutex_t g_lock = PTHREAD_MUTEX_INITIALIZER;
 static volatile int g_stop;
 static volatile int g_all_dead;
+static pid_t g_storm_pid;
+static uint32_t g_storm_pending;   /* BHUKAMPA_REQ_STORM_* to start once the running storm exits */
 static char g_bindir[256];
 static int g_no_rt, g_verbose;
 static char *g_extra[MAX_EXTRA_ARGS];
@@ -82,6 +89,39 @@ static void sleep_us(long us)
 }
 
 /* ------------------------------------------------------------------- spawn */
+/*
+ * posix_spawn() children inherit the caller's scheduling policy, and this
+ * process runs SCHED_FIFO 62: reset every child to SCHED_OTHER so a worker that
+ * fails to obtain its own real-time priority (or stormd) can never run at 62.
+ * Also clear the signal mask: the supervisor blocks SIGINT/SIGTERM/SIGUSR1 (its
+ * signal thread owns them) and the mask is inherited, so children would never
+ * see the shutdown SIGTERM.
+ */
+static int spawn_path(pid_t *pid_out, const char *path, char *const argv[])
+{
+    posix_spawnattr_t attr;
+    sigset_t none;
+    struct sched_param sp;
+    sigemptyset(&none);
+    memset(&sp, 0, sizeof(sp));
+#ifdef __QNX__
+    sp.sched_priority = 10;     /* QNX SCHED_OTHER default priority */
+#endif
+    posix_spawnattr_init(&attr);
+    posix_spawnattr_setsigmask(&attr, &none);
+    posix_spawnattr_setschedpolicy(&attr, SCHED_OTHER);
+    posix_spawnattr_setschedparam(&attr, &sp);
+    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGMASK | POSIX_SPAWN_SETSCHEDULER |
+                                        POSIX_SPAWN_SETSCHEDPARAM);
+    int rc = posix_spawn(pid_out, path, NULL, &attr, argv, environ);
+    posix_spawnattr_destroy(&attr);
+    if (rc != 0) {
+        errno = rc;
+        return -1;
+    }
+    return 0;
+}
+
 static int spawn_worker(worker_t *w)
 {
     char path[512];
@@ -105,27 +145,22 @@ static int spawn_worker(worker_t *w)
     }
     argv[n] = NULL;
 
-    /*
-     * The supervisor blocks SIGINT/SIGTERM (its signal thread owns them) and
-     * posix_spawn children inherit the mask: without this they would never see
-     * the shutdown SIGTERM.
-     */
-    posix_spawnattr_t attr;
-    sigset_t none;
-    sigemptyset(&none);
-    posix_spawnattr_init(&attr);
-    posix_spawnattr_setsigmask(&attr, &none);
-    posix_spawnattr_setflags(&attr, POSIX_SPAWN_SETSIGMASK);
-
     pid_t pid = 0;
-    int rc = posix_spawn(&pid, path, NULL, &attr, argv, environ);
-    posix_spawnattr_destroy(&attr);
-    if (rc != 0) {
-        errno = rc;
+    if (spawn_path(&pid, path, argv) != 0) {
         return -1;
     }
     w->pid = pid;
     return 0;
+}
+
+static void set_flag(uint32_t bit, int on)
+{
+    if (on) {
+        atomic_fetch_or_explicit(&g_shm->recovery.flags, bit, memory_order_acq_rel);
+    } else {
+        atomic_fetch_and_explicit(&g_shm->recovery.flags, ~bit, memory_order_acq_rel);
+    }
+    shm_bump_generation(g_shm);
 }
 
 /* Wait until the worker's published channel carries its own pid. */
@@ -226,6 +261,9 @@ static void handle_death(worker_t *w, const siginfo_t *info, uint64_t t_death)
 /* ----------------------------------------------------------- stop handling */
 static void terminate_children(int sig)
 {
+    if (g_storm_pid > 0) {
+        kill(g_storm_pid, sig);
+    }
     for (int i = NWORKERS - 1; i >= 0; i--) {     /* reverse start order */
         if (g_w[i].pid > 0) {
             kill(g_w[i].pid, sig);
@@ -233,12 +271,94 @@ static void terminate_children(int sig)
     }
 }
 
+static worker_t *find_by_name(const char *name)
+{
+    for (int i = 0; i < NWORKERS; i++) {
+        if (!strcmp(g_w[i].name, name)) {
+            return &g_w[i];
+        }
+    }
+    return NULL;
+}
+
+/* Start stormd in the requested mode. Caller holds g_lock and has checked g_storm_pid == 0. */
+static void start_storm(uint32_t req)
+{
+    char path[512], dur[16], thr[16];
+    long cpus = sysconf(_SC_NPROCESSORS_ONLN);
+    snprintf(path, sizeof(path), "%s/stormd", g_bindir);
+    snprintf(dur, sizeof(dur), "%d", STORM_DURATION_S);
+    snprintf(thr, sizeof(thr), "%ld", cpus < 1 ? 2 : cpus > 8 ? 8 : cpus);
+    char *argv[] = { (char *)"stormd", (char *)"--mode",
+                     (char *)(req == BHUKAMPA_REQ_STORM_PROTECTED ? "protected" : "unprotected"),
+                     (char *)"--duration", dur, (char *)"--threads", thr, NULL };
+    pid_t pid = 0;
+    if (access(path, X_OK) == 0 && spawn_path(&pid, path, argv) == 0) {
+        g_storm_pid = pid;
+        set_flag(BHUKAMPA_SUP_STORM_UNPROT, req == BHUKAMPA_REQ_STORM_UNPROTECTED);
+        set_flag(BHUKAMPA_SUP_STORM_ACTIVE, 1);
+        rt_log(RT_LOG_WARN, "supervisord: CPU storm started (pid %d, %s)", (int)pid,
+               req == BHUKAMPA_REQ_STORM_PROTECTED ? "protected" : "unprotected");
+    } else {
+        rt_log(RT_LOG_ERROR, "supervisord: cannot start stormd: %s", strerror(errno));
+    }
+}
+
+/* Execute one request posted by seismorm (called from the signal thread). */
+static void handle_request(void)
+{
+    uint32_t req = atomic_exchange_explicit(&g_shm->recovery.request, BHUKAMPA_REQ_NONE,
+                                            memory_order_acq_rel);
+    pthread_mutex_lock(&g_lock);
+    if (g_stop || req == BHUKAMPA_REQ_NONE) {
+        pthread_mutex_unlock(&g_lock);
+        return;
+    }
+    switch (req) {
+    case BHUKAMPA_REQ_KILL_DETECTD:
+    case BHUKAMPA_REQ_KILL_QUORUMD: {
+        worker_t *w = find_by_name(req == BHUKAMPA_REQ_KILL_DETECTD ? "detectd" : "quorumd");
+        if (w && w->pid > 0) {
+            rt_log(RT_LOG_WARN, "supervisord: FAULT INJECTION: SIGKILL %s pid %d on operator request",
+                   w->name, (int)w->pid);
+            kill(w->pid, SIGKILL);
+        }
+        break;
+    }
+    case BHUKAMPA_REQ_STORM_PROTECTED:
+    case BHUKAMPA_REQ_STORM_UNPROTECTED:
+        if (g_storm_pid == 0) {
+            start_storm(req);
+        } else {
+            /* Switching mode: stop the running storm, the reaper starts the new one. */
+            g_storm_pending = req;
+            kill(g_storm_pid, SIGTERM);
+        }
+        break;
+    case BHUKAMPA_REQ_STORM_OFF:
+        g_storm_pending = BHUKAMPA_REQ_NONE;
+        if (g_storm_pid > 0) {
+            kill(g_storm_pid, SIGTERM);
+        }
+        break;
+    default:
+        break;
+    }
+    pthread_mutex_unlock(&g_lock);
+}
+
 static void *signal_thread(void *arg)
 {
     sigset_t *set = (sigset_t *)arg;
     int sig = 0;
-    if (sigwait(set, &sig) != 0) {
-        sig = SIGTERM;
+    for (;;) {
+        if (sigwait(set, &sig) != 0) {
+            sig = SIGTERM;
+        }
+        if (sig != SIGUSR1) {
+            break;
+        }
+        handle_request();   /* an operator request, not a shutdown */
     }
     pthread_mutex_lock(&g_lock);
     g_stop = 1;
@@ -311,6 +431,7 @@ int main(int argc, char **argv)
     sigemptyset(&set);
     sigaddset(&set, SIGINT);
     sigaddset(&set, SIGTERM);
+    sigaddset(&set, SIGUSR1);
     pthread_sigmask(SIG_BLOCK, &set, NULL);
     signal(SIGPIPE, SIG_IGN);
 
@@ -336,6 +457,11 @@ int main(int argc, char **argv)
            adopted ? "adopted" : "created",
            best_effort ? "best-effort (no real-time priorities)" : g_no_rt ? "no-rt" : "real-time",
            g_bindir);
+
+    atomic_store_explicit(&g_shm->recovery.request, BHUKAMPA_REQ_NONE, memory_order_release);
+    atomic_store_explicit(&g_shm->recovery.flags, best_effort ? BHUKAMPA_SUP_BEST_EFFORT : 0u,
+                          memory_order_release);
+    atomic_store_explicit(&g_shm->recovery.supervisor_pid, (uint32_t)getpid(), memory_order_release);
 
     pthread_t th;
     if (pthread_create(&th, NULL, signal_thread, &set) != 0) {
@@ -385,6 +511,18 @@ int main(int argc, char **argv)
         worker_t *w = find_by_pid(info.si_pid);
         if (w) {
             handle_death(w, &info, t_death);
+        } else if (info.si_pid == g_storm_pid) {
+            pthread_mutex_lock(&g_lock);
+            g_storm_pid = 0;
+            set_flag(BHUKAMPA_SUP_STORM_ACTIVE, 0);
+            set_flag(BHUKAMPA_SUP_STORM_UNPROT, 0);
+            rt_log(RT_LOG_INFO, "supervisord: CPU storm ended");
+            if (g_storm_pending != BHUKAMPA_REQ_NONE && !g_stop) {
+                uint32_t next = g_storm_pending;
+                g_storm_pending = BHUKAMPA_REQ_NONE;
+                start_storm(next);
+            }
+            pthread_mutex_unlock(&g_lock);
         }
     }
 
@@ -394,6 +532,8 @@ int main(int argc, char **argv)
     }
     pthread_join(th, NULL);
 
+    atomic_store_explicit(&g_shm->recovery.supervisor_pid, 0u, memory_order_release);
+    atomic_store_explicit(&g_shm->recovery.flags, 0u, memory_order_release);
     uint32_t restarts = __atomic_load_n(&g_shm->stats.v.supervisor_restarts, __ATOMIC_RELAXED);
     rt_log(RT_LOG_INFO, "supervisord: all workers stopped, total restarts=%u (%s)", restarts,
            rt_runtime_name());

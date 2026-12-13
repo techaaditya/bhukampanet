@@ -4,7 +4,7 @@
  *   bhukampa_ctl status | mesh | ledger | stats     print the JSON document
  *   bhukampa_ctl scenario <gorkha|local|truck|quiet>
  *   bhukampa_ctl reset
- *   bhukampa_ctl fault <none|blackout|storm-protected|storm-besteffort|storm-off>
+ *   bhukampa_ctl fault <none|blackout|storm-protected|storm-besteffort|storm-off|kill-detectd|kill-quorumd>
  *   bhukampa_ctl get-stats                           devctl GET_STATS (text)
  *   bhukampa_ctl verify                              verify the SHA-256 chain
  *
@@ -45,7 +45,7 @@ static void usage(void)
     fprintf(stderr,
             "usage: bhukampa_ctl status|mesh|ledger|stats|get-stats|verify|reset\n"
             "       bhukampa_ctl scenario <gorkha|local|truck|quiet>\n"
-            "       bhukampa_ctl fault <none|blackout|storm-protected|storm-besteffort|storm-off>\n"
+            "       bhukampa_ctl fault <none|blackout|storm-protected|storm-besteffort|storm-off|kill-detectd|kill-quorumd>\n"
             "BhukampaNet is an engineering prototype, not a certified life-safety system.\n");
 }
 
@@ -82,44 +82,22 @@ static int show_document(const char *name)
     return rc;
 }
 
-#ifdef __QNX__
-static int open_ctl(void)
-{
-    int fd = open(BHUKAMPA_DEV_DIR "/ctl", O_RDWR);
-    if (fd < 0) {
-        fprintf(stderr, "bhukampa_ctl: cannot open %s/ctl: %s\n", BHUKAMPA_DEV_DIR, strerror(errno));
-    }
-    return fd;
-}
-
 static int send_ctl(uint32_t cmd, uint32_t arg)
 {
-    int fd = open_ctl();
-    if (fd < 0) {
-        return 1;
-    }
-    int rc;
-    if (cmd == 1u) {
-        rc = devctl(fd, DCMD_BHUKAMPA_RESET, NULL, 0, NULL);
-    } else if (cmd == 2u) {
-        bhukampa_scenario_ctl_t c = { BHUKAMPA_CTL_MAGIC, arg };
-        rc = devctl(fd, DCMD_BHUKAMPA_SCENARIO, &c, sizeof(c), NULL);
-    } else {
-        bhukampa_fault_ctl_t c = { BHUKAMPA_CTL_MAGIC, arg };
-        rc = devctl(fd, DCMD_BHUKAMPA_FAULT, &c, sizeof(c), NULL);
-    }
-    close(fd);
-    if (rc != EOK) {
-        fprintf(stderr, "bhukampa_ctl: devctl failed: %s\n", strerror(rc));
+    int rc = bk_remote_ctl(cmd, arg);
+    if (rc != 0) {
+        fprintf(stderr, "bhukampa_ctl: %s%s\n", rc == EINVAL ? "rejected: " : "", strerror(rc));
         return 1;
     }
     return 0;
 }
 
+#ifdef __QNX__
 static int get_stats_cmd(void)
 {
-    int fd = open_ctl();
+    int fd = open(BHUKAMPA_DEV_DIR "/ctl", O_RDWR);
     if (fd < 0) {
+        fprintf(stderr, "bhukampa_ctl: cannot open %s/ctl: %s\n", BHUKAMPA_DEV_DIR, strerror(errno));
         return 1;
     }
     bhukampa_stats_reply_t s;
@@ -137,43 +115,6 @@ static int get_stats_cmd(void)
     return 0;
 }
 #else
-static int send_ctl(uint32_t cmd, uint32_t arg)
-{
-    struct sockaddr_un sa;
-    memset(&sa, 0, sizeof(sa));
-    sa.sun_family = AF_UNIX;
-    char dir[200];
-    bk_host_dir(dir, sizeof(dir));
-    if (snprintf(sa.sun_path, sizeof(sa.sun_path), "%s/ctl.sock", dir) >= (int)sizeof(sa.sun_path)) {
-        fprintf(stderr, "bhukampa_ctl: socket path too long\n");
-        return 1;
-    }
-    int fd = socket(AF_UNIX, SOCK_STREAM, 0);
-    if (fd < 0 || connect(fd, (struct sockaddr *)&sa, sizeof(sa)) != 0) {
-        fprintf(stderr, "bhukampa_ctl: cannot reach %s: %s (is seismorm running?)\n", sa.sun_path,
-                strerror(errno));
-        if (fd >= 0) close(fd);
-        return 1;
-    }
-    struct timeval tv = { 2, 0 };
-    setsockopt(fd, SOL_SOCKET, SO_RCVTIMEO, &tv, sizeof(tv));
-    bk_host_req_t req = { BHUKAMPA_CTL_MAGIC, cmd, arg };
-    bk_host_rep_t rep;
-    int rc = 1;
-    if (send(fd, &req, sizeof(req), 0) == (ssize_t)sizeof(req) &&
-        recv(fd, &rep, sizeof(rep), 0) == (ssize_t)sizeof(rep) && rep.magic == BHUKAMPA_CTL_MAGIC) {
-        if (rep.status == 0) {
-            rc = 0;
-        } else {
-            fprintf(stderr, "bhukampa_ctl: rejected: %s\n", strerror(rep.status));
-        }
-    } else {
-        fprintf(stderr, "bhukampa_ctl: no reply from seismorm\n");
-    }
-    close(fd);
-    return rc;
-}
-
 static int get_stats_cmd(void)
 {
     /* Host: derive the same numbers by mapping the vault read-only. */

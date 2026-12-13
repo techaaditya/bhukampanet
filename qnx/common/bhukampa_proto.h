@@ -253,6 +253,9 @@ typedef struct {
 #define BHUKAMPA_FAULT_STORM_PROTECTED 2u /* stormd at low prio (SCHED_FIFO) */
 #define BHUKAMPA_FAULT_STORM_BESTEFFORT 3u /* stormd at equal prio, no FIFO */
 #define BHUKAMPA_FAULT_STORM_OFF       4u
+#define BHUKAMPA_FAULT_KILL_DETECTD    5u /* one-shot: supervisord SIGKILLs detectd */
+#define BHUKAMPA_FAULT_KILL_QUORUMD    6u /* one-shot: supervisord SIGKILLs quorumd */
+#define BHUKAMPA_FAULT_MAX             6u
 
 typedef struct {
     uint32_t magic;                /* BHUKAMPA_CTL_MAGIC */

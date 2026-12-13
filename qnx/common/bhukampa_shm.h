@@ -36,7 +36,7 @@
 
 #define BHUKAMPA_SHM_NAME        "/bhukampa_shm"
 #define BHUKAMPA_SHM_MAGIC       0x4248554Bu /* "KUHB" little-endian */
-#define BHUKAMPA_SHM_VERSION     3u /* v3: recovery mailbox (v2: alert event record) */
+#define BHUKAMPA_SHM_VERSION     4u /* v4: supervisor request/flags (v3: recovery mailbox) */
 
 #define BHUKAMPA_RING_SAMPLES    128
 #define BHUKAMPA_LEDGER_ENTRIES  128
@@ -243,11 +243,32 @@ typedef struct {
     uint32_t ready_us;             /* death noticed -> service published, 0 if n/a */
 } bhukampa_recovery_entry_t;
 
+/*
+ * Requests that need the supervisor's privileges (signal / spawn). A hardened,
+ * network-facing bridged can do neither, so a request travels
+ * bridged -> devctl -> seismorm -> this word + SIGUSR1 -> supervisord, which is
+ * the only process allowed to kill or start workers.
+ */
+#define BHUKAMPA_REQ_NONE            0u
+#define BHUKAMPA_REQ_KILL_DETECTD    1u
+#define BHUKAMPA_REQ_KILL_QUORUMD    2u
+#define BHUKAMPA_REQ_STORM_PROTECTED 3u
+#define BHUKAMPA_REQ_STORM_UNPROTECTED 4u
+#define BHUKAMPA_REQ_STORM_OFF       5u
+
+/* Supervisor state bits, maintained by supervisord. */
+#define BHUKAMPA_SUP_BEST_EFFORT     0x1u
+#define BHUKAMPA_SUP_STORM_ACTIVE    0x2u
+#define BHUKAMPA_SUP_STORM_UNPROT    0x4u   /* the running storm is the unprotected (equal-priority) kind */
+
 typedef struct {
     _Atomic uint32_t head;         /* producer: next slot to fill */
     _Atomic uint32_t tail;         /* consumer: next slot to read */
     _Atomic uint32_t dropped;      /* producer: records lost to a full ring */
-    uint32_t reserved;
+    _Atomic uint32_t request;      /* BHUKAMPA_REQ_*: seismorm -> supervisord */
+    _Atomic uint32_t supervisor_pid; /* published by supervisord, 0 when gone */
+    _Atomic uint32_t flags;        /* BHUKAMPA_SUP_* */
+    uint32_t reserved[2];
     bhukampa_recovery_entry_t e[BHUKAMPA_RECOVERY_SLOTS];
 } bhukampa_recovery_t;
 
