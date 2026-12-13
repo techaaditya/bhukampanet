@@ -64,6 +64,9 @@ void rt_record_latency_us(bhukampa_latency_stats_t *s, uint32_t us);
 void rt_latency_percentiles(const bhukampa_latency_stats_t *s,
                             uint32_t *p50_us, uint32_t *p99_us);
 
+/* Upper bound (exclusive, us) of histogram bucket i; 0 for the open last bucket. */
+uint32_t rt_latency_bucket_edge_us(int i);
+
 /* Convert a ClockCycles-derived ns delta to whole microseconds (rounded). */
 static inline uint32_t rt_ns_to_us(uint64_t ns)
 {

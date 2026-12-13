@@ -223,6 +223,11 @@ static const uint32_t k_bucket_edge_us[BHUKAMPA_HIST_BUCKETS - 1] = {
     19399, 26189, 35356, 47731
 };
 
+uint32_t rt_latency_bucket_edge_us(int i)
+{
+    return (i >= 0 && i < BHUKAMPA_HIST_BUCKETS - 1) ? k_bucket_edge_us[i] : 0u;
+}
+
 #define BHUKAMPA_DEADLINE_US 10000u /* 10 ms detection-to-quorum budget */
 
 void rt_record_latency_us(bhukampa_latency_stats_t *s, uint32_t us)
