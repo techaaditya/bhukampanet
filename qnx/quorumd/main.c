@@ -112,6 +112,35 @@ static void new_run(qd_t *d, uint32_t scenario, uint32_t code, const char *what)
     publish(d, d->last_mesh_t);
 }
 
+/* Move supervisord's recovery records into the hash-chained ledger. */
+static int drain_recovery(qd_t *d)
+{
+    bhukampa_recovery_entry_t e;
+    char buf[BHUKAMPA_SUMMARY_LEN];
+    int n = 0;
+    while (shm_recovery_take(&d->shm->recovery, &e)) {
+        char name[sizeof(e.name) + 1];
+        memcpy(name, e.name, sizeof(e.name));
+        name[sizeof(e.name)] = '\0';
+        char how[24];
+        if (e.term_signal > 0) {
+            snprintf(how, sizeof(how), "signal %d", e.term_signal);
+        } else {
+            snprintf(how, sizeof(how), "exit %d", e.exit_code);
+        }
+        if (e.ready_us != 0) {
+            snprintf(buf, sizeof(buf), "RECOVERED %s (%s) pid=%u spawn=%.2fms ready=%.2fms restart#%u",
+                     name, how, e.new_pid, e.spawn_us / 1000.0, e.ready_us / 1000.0, e.restart_no);
+        } else {
+            snprintf(buf, sizeof(buf), "RECOVERED %s (%s) pid=%u spawn=%.2fms restart#%u", name, how,
+                     e.new_pid, e.spawn_us / 1000.0, e.restart_no);
+        }
+        ledger_log(d, EVT_PROCESS_RECOVERY, buf);
+        n++;
+    }
+    return n;
+}
+
 /* Watch the control section written by seismorm. */
 static void poll_control(qd_t *d)
 {
@@ -237,6 +266,9 @@ int main(int argc, char **argv)
         ledger_log(&d, EVT_SCENARIO_START, buf);
         publish(&d, 0.0);
     }
+    if (drain_recovery(&d) > 0) {
+        publish(&d, d.last_mesh_t);
+    }
     rt_log(RT_LOG_INFO, "quorumd: runtime=%s prio=%d shm=%s tier=%u alert_id=%u latched=%u",
            rt_runtime_name(), prio, adopted ? "adopted" : "created", d.q.tier, d.q.alert_id,
            d.q.latched);
@@ -252,6 +284,9 @@ int main(int argc, char **argv)
 
         poll_control(&d);
         poll_clock(&d);
+        if (drain_recovery(&d) > 0) {
+            publish(&d, d.last_mesh_t);
+        }
 
         if (n > 0) {
             bhukampa_reply_t rep;

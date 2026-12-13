@@ -36,7 +36,7 @@
 
 #define BHUKAMPA_SHM_NAME        "/bhukampa_shm"
 #define BHUKAMPA_SHM_MAGIC       0x4248554Bu /* "KUHB" little-endian */
-#define BHUKAMPA_SHM_VERSION     2u /* v2: alert section carries the event record */
+#define BHUKAMPA_SHM_VERSION     3u /* v3: recovery mailbox (v2: alert event record) */
 
 #define BHUKAMPA_RING_SAMPLES    128
 #define BHUKAMPA_LEDGER_ENTRIES  128
@@ -199,6 +199,61 @@ typedef struct {
     bhukampa_ledger_entry_t entries[BHUKAMPA_LEDGER_ENTRIES];
 } bhukampa_ledger_ring_t;
 
+/* --------------------------------------------------------- recovery mailbox */
+/*
+ * The ledger has exactly one writer (quorumd). supervisord therefore does not
+ * touch it: it posts a record here after every respawn and quorumd, which
+ * drains the mailbox on every loop (and at startup, so a respawn of quorumd
+ * itself is not lost), appends the hash-chained EVT_PROCESS_RECOVERY entry.
+ * Single producer / single consumer; head and tail only ever increase.
+ */
+#define BHUKAMPA_RECOVERY_SLOTS 16
+
+typedef struct {
+    char     name[16];             /* worker binary name, e.g. "detectd" */
+    uint32_t restart_no;           /* total restarts including this one */
+    uint32_t new_pid;
+    int32_t  term_signal;          /* >0: killed by signal; 0: exited */
+    int32_t  exit_code;            /* valid when term_signal == 0 */
+    uint32_t spawn_us;             /* death noticed -> posix_spawn() returned */
+    uint32_t ready_us;             /* death noticed -> service published, 0 if n/a */
+} bhukampa_recovery_entry_t;
+
+typedef struct {
+    _Atomic uint32_t head;         /* producer: next slot to fill */
+    _Atomic uint32_t tail;         /* consumer: next slot to read */
+    _Atomic uint32_t dropped;      /* producer: records lost to a full ring */
+    uint32_t reserved;
+    bhukampa_recovery_entry_t e[BHUKAMPA_RECOVERY_SLOTS];
+} bhukampa_recovery_t;
+
+/* Returns 0 if posted, -1 if the ring was full (counted in `dropped`). */
+static inline int shm_recovery_post(bhukampa_recovery_t *r, const bhukampa_recovery_entry_t *e)
+{
+    uint32_t h = atomic_load_explicit(&r->head, memory_order_relaxed);
+    uint32_t t = atomic_load_explicit(&r->tail, memory_order_acquire);
+    if (h - t >= BHUKAMPA_RECOVERY_SLOTS) {
+        atomic_fetch_add_explicit(&r->dropped, 1, memory_order_relaxed);
+        return -1;
+    }
+    r->e[h % BHUKAMPA_RECOVERY_SLOTS] = *e;
+    atomic_store_explicit(&r->head, h + 1, memory_order_release);
+    return 0;
+}
+
+/* Returns 1 and fills *e if a record was pending, else 0. */
+static inline int shm_recovery_take(bhukampa_recovery_t *r, bhukampa_recovery_entry_t *e)
+{
+    uint32_t t = atomic_load_explicit(&r->tail, memory_order_relaxed);
+    uint32_t h = atomic_load_explicit(&r->head, memory_order_acquire);
+    if (t == h) {
+        return 0;
+    }
+    *e = r->e[t % BHUKAMPA_RECOVERY_SLOTS];
+    atomic_store_explicit(&r->tail, t + 1, memory_order_release);
+    return 1;
+}
+
 /* ---------------------------------------------------------------- the vault */
 typedef struct {
     uint32_t magic;                /* BHUKAMPA_SHM_MAGIC */
@@ -212,6 +267,7 @@ typedef struct {
     bhukampa_stats_block_t detect_stats;
     bhukampa_ipc_t         ipc;
     bhukampa_ledger_ring_t ledger;
+    bhukampa_recovery_t    recovery;
 } bhukampa_shm_t;
 
 static inline void shm_bump_generation(bhukampa_shm_t *shm)
