@@ -107,28 +107,66 @@ void rt_log(int level, const char *fmt, ...)
 }
 
 /* -------------------------------------------------------- shared-memory map */
+static void sleep_1ms(void)
+{
+    struct timespec ts = { 0, 1000000L };
+    nanosleep(&ts, NULL);
+}
+
+/*
+ * Several daemons may start at the same instant and all call this with
+ * create != 0. O_EXCL elects exactly one initialiser; the others wait (up to
+ * ~200 ms) for it to size and stamp the vault, then adopt it. A vault that is
+ * valid but from another layout version is re-initialised (create only).
+ */
 bhukampa_shm_t *rt_shm_map(int create, int *adopted)
 {
-    int flags = create ? (O_RDWR | O_CREAT) : O_RDWR;
-    int fd = shm_open(BHUKAMPA_SHM_NAME, flags, 0666);
+    int creator = 0;
+    int fd = -1;
+
+    if (create) {
+        fd = shm_open(BHUKAMPA_SHM_NAME, O_RDWR | O_CREAT | O_EXCL, 0666);
+        if (fd >= 0) {
+            creator = 1;
+        } else if (errno != EEXIST) {
+            return NULL;
+        }
+    }
     if (fd < 0) {
+        fd = shm_open(BHUKAMPA_SHM_NAME, O_RDWR, 0666);
+        if (fd < 0) {
+            return NULL;
+        }
+    }
+    if (creator && ftruncate(fd, (off_t)sizeof(bhukampa_shm_t)) != 0) {
+        int e = errno;
+        close(fd);
+        shm_unlink(BHUKAMPA_SHM_NAME);
+        errno = e;
         return NULL;
     }
 
     struct stat st;
-    if (fstat(fd, &st) != 0) {
-        int e = errno;
-        close(fd);
-        errno = e;
-        return NULL;
-    }
-    if ((size_t)st.st_size < sizeof(bhukampa_shm_t)) {
-        if (!create || ftruncate(fd, (off_t)sizeof(bhukampa_shm_t)) != 0) {
-            int e = create ? errno : ENOENT;
+    for (int tries = 0;; tries++) {
+        if (fstat(fd, &st) != 0) {
+            int e = errno;
             close(fd);
             errno = e;
             return NULL;
         }
+        if ((size_t)st.st_size >= sizeof(bhukampa_shm_t)) {
+            break;
+        }
+        if (tries >= 200) {
+            if (!create || ftruncate(fd, (off_t)sizeof(bhukampa_shm_t)) != 0) {
+                int e = create ? errno : ENOENT;
+                close(fd);
+                errno = e;
+                return NULL;
+            }
+            break;
+        }
+        sleep_1ms(); /* the creator has not sized the object yet */
     }
 
     void *p = mmap(NULL, sizeof(bhukampa_shm_t), PROT_READ | PROT_WRITE,
@@ -142,7 +180,11 @@ bhukampa_shm_t *rt_shm_map(int create, int *adopted)
 
     bhukampa_shm_t *shm = (bhukampa_shm_t *)p;
     uint32_t magic = __atomic_load_n(&shm->magic, __ATOMIC_ACQUIRE);
-    int valid = (magic == BHUKAMPA_SHM_MAGIC && shm->version == BHUKAMPA_SHM_VERSION);
+    for (int tries = 0; !creator && magic == 0 && tries < 200; tries++) {
+        sleep_1ms(); /* another process is initialising the fresh vault */
+        magic = __atomic_load_n(&shm->magic, __ATOMIC_ACQUIRE);
+    }
+    int valid = !creator && magic == BHUKAMPA_SHM_MAGIC && shm->version == BHUKAMPA_SHM_VERSION;
 
     if (adopted) {
         *adopted = valid ? 1 : 0;
