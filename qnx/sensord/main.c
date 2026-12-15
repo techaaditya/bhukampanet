@@ -268,8 +268,10 @@ int main(int argc, char **argv)
     uint64_t start_ns = rt_mono_ns();
 
 #ifdef __QNX__
-    /* Private channel receives the absolute-deadline timer pulses. */
-    int chid = ChannelCreate(0);
+    /* Private channel receives the absolute-deadline timer pulses. FIXED_PRIORITY keeps this
+     * thread at its SCHED_FIFO priority instead of adopting the pulse's priority; the first
+     * QNX 8.0 pidin run showed sensord at 10 with a plain channel. */
+    int chid = ChannelCreate(_NTO_CHF_FIXED_PRIORITY);
     int coid = chid >= 0 ? ConnectAttach(ND_LOCAL_NODE, 0, chid, _NTO_SIDE_CHANNEL, 0) : -1;
     if (coid < 0) {
         rt_log(RT_LOG_ERROR, "sensord: pulse channel failed: %s", strerror(errno));
