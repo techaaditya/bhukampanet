@@ -10,13 +10,15 @@ transfers to any QNX multi-process design.
 
 ## How to read the verification tags
 
-This tutorial was written while the QNX SDP was not yet available to the author, so it separates what has been run
-from what has not. Nothing is presented as QNX output unless it came from QNX.
+This tutorial separates what has been run from what has not. Nothing is presented as QNX output unless it came from
+QNX. The QNX runs were done on an x86_64 guest under QEMU **software emulation** (no hardware acceleration), so
+timings are emulated-CPU figures.
 
 | Tag | Meaning |
 |---|---|
 | **[host: verified]** | Run on the POSIX host simulation (`host-posix-sim`, Docker, gcc 14). The output shown is a real capture. |
-| **[QNX: procedure]** | The command to run on QNX 8.0 and what to look for. No output is shown because none was captured yet. |
+| **[QNX: verified]** | Run on QNX 8.0 (x86_64, QEMU TCG). The output or numbers shown are real captures kept in `evidence/`. |
+| **[QNX: procedure]** | The command to run on QNX 8.0 and what to look for. Not run yet; no output is shown. |
 
 The host simulation is useful for logic (state machines, recovery, the ledger) but proves **nothing** about real-time
 behaviour: Docker Desktop will not grant `SCHED_FIFO`, so the host "determinism" numbers are not isolation evidence.
@@ -123,8 +125,26 @@ scripts/deploy_qemu.sh        # scp binaries + scenario files, then a smoke test
 `deploy_qemu.sh` honours `QNX_TARGET_HOST`, `QNX_SSH_PORT` (2222), `QNX_SSH_USER` (root) and `QNX_REMOTE_DIR`
 (`/tmp/bhukampa`). Its smoke test runs `bhukampa_ctl` with a bad argument and expects exit status 2.
 
-**[QNX: procedure]** `ssh -p 2222 root@localhost uname -a` should report `QNX`. If `scp` fails with a host-key
-warning on every rebuild, the script already passes `UserKnownHostsFile=/dev/null` for the throwaway VM.
+**[QNX: verified]** This is how the evidence in this repository was produced, without the Quick Start image: build a
+VM image from the SDP with `mkqnximage` (run from the SDP's own Windows shell, after `qnxsdp-env.bat`), boot it with a
+current QEMU for Windows, and drive it over ssh.
+
+```text
+mkqnximage --type=qemu --arch=x86_64 --noprompt --ssh-ident=<your .pub> --graphics=no --cpu=1 --ram=1G --ip=dhcp --build
+qemu-system-x86_64 -smp 1 -cpu max -accel tcg -m 1G -drive file=output/disk-qemu.vmdk,if=ide \
+  -netdev user,id=n,hostfwd=tcp:127.0.0.1:2222-:22,hostfwd=tcp:127.0.0.1:9100-:9100 -device virtio-net-pci,netdev=n \
+  -object rng-builtin,id=r -device virtio-rng-pci,rng=r -kernel output/ifs.bin -display none -serial tcp:127.0.0.1:5556,server=on,wait=off
+```
+
+The first attempt used `-accel whpx` and QEMU stopped with `WHPX: Unexpected VP exit code 4` on this machine, so the
+runs use `-accel tcg` (slow, but correct). Then `ssh -p 2222 root@localhost uname -a` printed:
+
+```text
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+```
+
+(`evidence/qnx_target_info.txt`). If `scp` fails with a host-key warning on every rebuild, the script already passes
+`UserKnownHostsFile=/dev/null` for the throwaway VM.
 
 ---
 
@@ -167,8 +187,17 @@ return MsgSend(cl->coid, msg, n, reply, cap);
 3. Remove `_NTO_CHF_FIXED_PRIORITY`, rebuild, repeat: the receiving thread runs at the sender's priority while it
    handles that message, and `sample_to_detect` latency grows in the tail under load.
 
-**[QNX: procedure]** Not yet run, so no screenshot or numbers are claimed here. The measurement lands in
-`evidence/storm_comparison_qnx8.json` when you run Step 5.
+**[QNX: verified]** `pidin` on the target, with the stack running, shows the designed ladder (`f` = `SCHED_FIFO`)
+(`evidence/pidin_qnx8.txt`):
+
+```text
+supervisord  62f      quorumd  55f      detectd  50f
+sensord      45f      seismorm 25f      bridged  12f
+```
+
+This check caught a real bug. With a plain `ChannelCreate(0)` the first run showed `sensord` at priority 10, not 45;
+with `_NTO_CHF_FIXED_PRIORITY` on its pulse channel it stays at 45. Look at `pidin` after you change a channel flag.
+The tail-latency measurement is in Step 5.
 
 **Reconnect gotcha (`EBADF`).** When a server is killed and respawned, a client's old connection id is dead and the
 next `MsgSend()` fails with `EBADF` (or `ESRCH`). The client must not treat that as fatal. `is_stale_peer()` in the
@@ -210,8 +239,11 @@ A run accelerated 3x (for speed) stops with:
 An accelerated run is **not** timing evidence. The real-rate numbers are in `evidence/scenarios_host.json` (1x), and
 `evidence/scenarios_qnx8.json` will hold the ones from QNX.
 
-**[QNX: procedure]** `slog2info | grep sensord` shows the stop line with `lateness avg/max` measured with
-`ClockCycles()`.
+**[QNX: verified, with a caveat]** `sensord` logs its own tick lateness. Under QEMU software emulation it reports
+seconds-scale lateness (about 14 s average in the baseline storm run, see `evidence/storm_comparison_qnx8.json`),
+so the 100 Hz cadence is **not** held there; the likely cause is the emulated guest timer delivering pulses coarsely,
+which I have not confirmed. Per-frame latency is measured separately and is unaffected. Verify the cadence on
+accelerated or real hardware before relying on it.
 
 ---
 
@@ -258,9 +290,11 @@ detect-to-quorum samples=10 min=64us p50=108us p99=338us max=338us misses=0 rest
 `bhukampa_ctl status` prints a JSON document (scenario, alert tier, epicenter, facility S-wave ETAs, process ids)
 that is validated against a strict RFC 8259 parser in `tests/test_snapshot_ctl.c`, including truncation safety.
 
-**[QNX: procedure]** `ls -l /dev/bhukampa` lists the five nodes; `cat /dev/bhukampa/status` and
-`bhukampa_ctl status` must agree. This is the code path (`dispatch`/`iofunc`) that has not met the real SDP headers
-yet, so budget a few minutes for compile fixes.
+**[QNX: verified]** On the target, `ls -l /dev/bhukampa` lists the five nodes (`ctl`, `ledger`, `mesh`, `stats`,
+`status`) and `cat /dev/bhukampa/status` returns the live document with `"runtime":"qnx8-qemu"`, tier
+`CONFIRMED_QUAKE` and 5 stations during the Gorkha scenario (`evidence/dev_bhukampa_status.json`). The first real
+compile of this code path did need a fix: resource-manager handlers take `RESMGR_OCB_T`, which defaults to `void *`,
+so define it before the resmgr headers.
 
 ---
 
@@ -316,8 +350,15 @@ checks in `evidence/fault_recovery_host.json`: every kill respawned, restarts eq
 exactly one alert and one dispatch, the ledger chain intact, every recovery recorded, and the epicenter still within
 12 km.
 
-**[QNX: procedure]** Run it on QNX with `scripts/run_qnx_benchmarks.sh --mode qnx`; it refuses to run if the target
-does not report `runtime: qnx8-qemu`, so a simulation can never be saved as QNX evidence.
+**[QNX: verified]** The same harness against the QNX guest (`scripts/bench.py --mode qnx`, which refuses to run if
+the target does not report `runtime: qnx8-qemu`) passes all seven checks too (`evidence/fault_recovery_qnx8.json`):
+10 `kill -9`, one alert, one dispatch, ledger intact. Recovery is slower than on the host because the guest CPU is
+emulated:
+
+| Process | Death to respawn p50 / max (ms) | Death to ready p50 / max (ms) |
+|---|---|---|
+| `quorumd` | 59.76 / 73.80 | 221.36 / 270.29 |
+| `detectd` | 78.63 / 110.52 | 238.24 / 286.49 |
 
 ### A tamper-evident ledger
 
@@ -364,9 +405,17 @@ The priority ladder is a design decision, not decoration:
 with `--privileged`, so the "protected" condition was not protected and the file shows **no isolation**. That is the
 correct reading of that file; do not quote it as a real-time result.
 
-**[QNX: procedure]** On QNX the three conditions (baseline, real-time with storm, best-effort with storm) are the
-experiment. Expect, if the design works, a tight `sample_to_detect` p99/max under the protected storm and a long
-tail in best-effort mode. That is a prediction, not a result.
+**[QNX: verified]** On QNX 8.0 the same experiment shows the isolation (`evidence/storm_comparison_qnx8.json`;
+`SCHED_FIFO` granted, 2 storm threads, 1 emulated CPU, 3500 samples per condition). Sample-to-detect latency in us:
+
+| Condition | p50 | p99 | max |
+|---|---|---|---|
+| Baseline, no storm | 191 | 652 | 6427 |
+| Real-time priorities with storm | 194 | 782 | 19346 |
+| Best-effort with storm | 195 | 14674 | 117967 |
+
+The median barely moves; the tail is where the priorities matter (782 us against 14674 us at p99). This is an
+emulated CPU, so read it as a relative result, not a hardware figure.
 
 ---
 
@@ -396,7 +445,8 @@ no escapes, no duplicate keys. 26 hostile inputs (including `{"cmd":"kill","targ
 
 **[QNX: procedure]** On the target, confirm the hardening took effect: from a shell running as `bridged`'s user, an
 attempt to change priority, spawn or signal must fail with `EPERM`. The `PROCMGR_AID_*` names compile against the
-SDP 8.0 headers; whether the lock takes effect at run time has not been tested.
+SDP 8.0 headers. On the target `bridged` logs `hardened: PRIORITY, SPAWN and SIGNAL abilities denied and locked`
+(**[QNX: verified]**); attempting a forbidden action from inside `bridged` as above has not been tried.
 
 Finally, the host side:
 
@@ -427,4 +477,5 @@ cd dashboard && npm install && npm run dev    # http://localhost:5173
 
 A seven-process real-time system with fixed-priority IPC, absolute-deadline timing, a `/dev` interface, kill-proof
 state, kernel-driven recovery, a measured overload experiment, and a bridge that cannot escalate. The next step
-is to run Steps 1, 2, 3 and 5 on QNX and replace each **[QNX: procedure]** box with the output you get.
+is to repeat Step 5 on accelerated or real hardware (including the Raspberry Pi 5 build, which is compile-only here)
+and compare it with the emulated numbers above.

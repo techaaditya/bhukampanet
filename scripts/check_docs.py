@@ -82,6 +82,23 @@ try:
         r = fr["recovery_summary"][k]
         need("%.2f / %.2f" % (r["death_to_spawn_ms"]["p50"], r["death_to_spawn_ms"]["max"]))
         need("%.2f / %.2f" % (r["death_to_ready_ms"]["p50"], r["death_to_ready_ms"]["max"]))
+    # QNX 8.0 (QEMU) results quoted in the README must equal the qnx8 evidence files.
+    qs = load("scenarios_qnx8.json")["scenarios"]
+    for name in ("gorkha", "local"):
+        d = qs[name]["detect_to_quorum_us"]
+        need("%d / %d / %d" % (d["p50_us"], d["p99_us"], d["max_us"]))
+        need("%.2f km" % qs[name]["epicenter_error_km"])
+    qf = load("fault_recovery_qnx8.json")
+    for k in ("quorumd", "detectd"):
+        r = qf["recovery_summary"][k]
+        need("%.2f / %.2f" % (r["death_to_spawn_ms"]["p50"], r["death_to_spawn_ms"]["max"]))
+        need("%.2f / %.2f" % (r["death_to_ready_ms"]["p50"], r["death_to_ready_ms"]["max"]))
+    qst = {c["label"]: c["sample_to_detect_us"] for c in load("storm_comparison_qnx8.json")["conditions"]}
+    for lab in ("baseline_no_storm", "realtime_with_storm", "best_effort_with_storm"):
+        need("| %d | %d | %d |" % (qst[lab]["p50_us"], qst[lab]["p99_us"], qst[lab]["max_us"]))
+    for f in ("scenarios_qnx8.json", "fault_recovery_qnx8.json", "storm_comparison_qnx8.json"):
+        if load(f)["runtime"] != "qnx8-qemu":
+            problems.append("evidence/%s is not stamped qnx8-qemu" % f)
 except (OSError, KeyError, ValueError) as e:
     problems.append("README metric check could not read evidence: %r" % e)
 

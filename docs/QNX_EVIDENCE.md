@@ -9,12 +9,12 @@ are resolved by script and re-checked by `python3 scripts/check_docs.py` (run it
 |---|---|
 | Implemented in the source at the cited line? | **Yes**, every row below. |
 | Compiled with `qcc` against the real QNX SDP 8.0 headers? | **Yes, compile and link only.** All 8 binaries build for x86_64 (`gcc_ntox86_64`) and for aarch64le (`gcc_ntoaarch64le`) with qcc 12.2.0 and `-Wall -Wextra -Werror`. The record is `evidence/qnx_build_sdp8.txt`. The first compile found two real mismatches (resmgr handler OCB type in `seismorm`, missing `-lsocket` for `bridged`), fixed in commit `8280a21`. |
-| Run on QNX 8.0 (QEMU)? | **Not yet.** A binary that compiles and links is not a binary that has been shown to behave correctly on QNX. All measured numbers in `evidence/` are stamped `host-posix-sim`. |
-| Real-time isolation measured? | **No.** The host storm run could not obtain `SCHED_FIFO` (Docker Desktop denies it), so `evidence/storm_comparison_host.json` carries a warning and shows no isolation. |
+| Run on QNX 8.0 (QEMU)? | **Yes, x86_64 under QEMU software emulation** (no hardware acceleration on the test machine). Results are in `evidence/scenarios_qnx8.json`, `evidence/fault_recovery_qnx8.json` and `evidence/storm_comparison_qnx8.json`, plus `evidence/pidin_qnx8.txt`, `evidence/dev_bhukampa_status.json` and `evidence/gorkha_qnx8_capture.jsonl.gz`, all stamped `qnx8-qemu` by the target. aarch64le (Raspberry Pi 5) is compile-only. |
+| Real-time isolation measured? | **Yes, inside the QNX guest.** `SCHED_FIFO` was granted; sample-to-detect p99 under storm is 782 us real-time vs 14674 us best-effort (`evidence/storm_comparison_qnx8.json`). The host-simulation storm run (`evidence/storm_comparison_host.json`) still shows no isolation because Docker cannot grant `SCHED_FIFO`. The QNX numbers come from an emulated CPU, not bare metal. |
 
-The last column says what to run on the QNX target to prove each row. When those runs exist they are saved as
-`evidence/*_qnx8.json` (runtime stamp `qnx8-qemu`) and this table is updated; until then treat every
-"QNX proof" cell as a procedure, not a result.
+The last column says what to run on the QNX target to prove each row. The run above exercised the stack as a whole
+(`pidin` priorities, `/dev/bhukampa/status`, `bridged` ability lock, quorum, self-healing); individual rows below
+are still a procedure you can repeat, not a separate per-row measurement.
 
 ## Mechanism map
 
@@ -26,9 +26,9 @@ The last column says what to run on the QNX target to prove each row. When those
 | 4 | MsgReply | [`qnx/common/ipc.c:82`](../qnx/common/ipc.c#L82) | `MsgReply(token, status` | Replies (and carries the quorumd persist-before-reply ordering). | `slog2info` + ledger timestamps |
 | 5 | ConnectAttach (side channel) | [`qnx/common/ipc.c:113`](../qnx/common/ipc.c#L113) | `ConnectAttach(ND_LOCAL_NODE, pid, chid` | Clients attach to the (pid, chid) a server published in the shared-memory vault; EBADF/ESRCH after a restart triggers a re-read of the slot. | kill -9 quorumd, observe sensord/detectd reconnect with no manual step |
 | 6 | EBADF restart pattern | [`qnx/common/ipc.c:35`](../qnx/common/ipc.c#L35) | `err == EBADF \|\| err == ESRCH` | Classifies the errors a stale connection returns after the server was respawned. | `bhukampa_ctl fault kill-quorumd`; `slog2info | grep reconnect` |
-| 7 | Kernel pulse timer | [`qnx/sensord/main.c:279`](../qnx/sensord/main.c#L279) | `SIGEV_PULSE_INIT(&ev, coid` | 10 ms tick delivered as a pulse to a private channel. | `slog2info` sensord stop line: ticks, lateness |
-| 8 | Absolute-deadline timer | [`qnx/sensord/main.c:293`](../qnx/sensord/main.c#L293) | `timer_settime(tid, TIMER_ABSTIME` | Absolute deadlines: no cumulative drift, a late tick does not push later ticks. | sensord lateness avg/max in the stop line |
-| 9 | Pulse receive | [`qnx/sensord/main.c:301`](../qnx/sensord/main.c#L301) | `MsgReceive(chid, &pulse` | sensord blocks on the pulse channel. | `pidin` shows sensord RECEIVE-blocked |
+| 7 | Kernel pulse timer | [`qnx/sensord/main.c:281`](../qnx/sensord/main.c#L281) | `SIGEV_PULSE_INIT(&ev, coid` | 10 ms tick delivered as a pulse to a private channel. | `slog2info` sensord stop line: ticks, lateness |
+| 8 | Absolute-deadline timer | [`qnx/sensord/main.c:295`](../qnx/sensord/main.c#L295) | `timer_settime(tid, TIMER_ABSTIME` | Absolute deadlines: no cumulative drift, a late tick does not push later ticks. | sensord lateness avg/max in the stop line |
+| 9 | Pulse receive | [`qnx/sensord/main.c:303`](../qnx/sensord/main.c#L303) | `MsgReceive(chid, &pulse` | sensord blocks on the pulse channel. | `pidin` shows sensord RECEIVE-blocked |
 | 10 | Resource manager (dispatch) | [`qnx/seismorm/main.c:5`](../qnx/seismorm/main.c#L5) | `dispatch_create()` | seismorm owns the /dev/bhukampa/* namespace. | `ls /dev/bhukampa` |
 | 11 | iofunc init | [`qnx/seismorm/main.c:242`](../qnx/seismorm/main.c#L242) | `iofunc_func_init(_RESMGR_CONNECT_NFUNCS` | Default connect/io handlers, then overridden for open and devctl. | `cat /dev/bhukampa/status` |
 | 12 | resmgr_attach | [`qnx/seismorm/main.c:260`](../qnx/seismorm/main.c#L260) | `resmgr_attach(dpp, &rattr, path` | Registers status, mesh, ledger, stats, ctl. | `ls -l /dev/bhukampa` |
@@ -83,7 +83,7 @@ dispatched once.
 
 ## What is deliberately not claimed
 
-* No latency figure here was measured on QNX.
-* No QNX binary has been executed. The `PROCMGR_AID_*` names in `bridged` and the resmgr/devctl code in `seismorm`
-  now compile against the real SDP 8.0 headers, but their runtime behaviour on a QNX kernel is untested.
+* No latency figure here is from real hardware: the QNX 8.0 runs used QEMU software emulation on one emulated CPU.
+* Nothing was run on a Raspberry Pi 5; that target is compile-only.
+* `sensord` reports seconds-scale tick lateness under this emulation, so a stable 100 Hz cadence is not claimed.
 * The estimated magnitude uses illustrative, uncalibrated coefficients on synthetic data.
