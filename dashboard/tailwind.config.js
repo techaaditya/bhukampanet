@@ -5,6 +5,7 @@ export default {
     extend: {
       colors: {
         base: '#0B0F14',
+        night: '#0B0F14',
         panel: '#121821',
         line: '#233042',
         ink: '#E6EDF3',

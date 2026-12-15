@@ -22,17 +22,17 @@ export default function FacilityStrip({ store }: { store: TelemetryStore; tick: 
       {f.alert.facilities.map((fac) => {
         const eta = fac.s_wave_eta_s;
         const impact = solved && eta <= 0.05;
-        const color = !solved ? 'text-mute' : impact ? 'text-base' : confirmed ? 'text-crit' : 'text-warn';
+        const color = !solved ? 'text-mute' : impact ? 'text-night' : confirmed ? 'text-crit' : 'text-warn';
         return (
           <div key={fac.id} className={`flex w-[116px] flex-col px-3 py-2 ${impact ? 'bg-crit' : ''}`}>
-            <span className={`label truncate ${impact ? '!text-base' : ''}`} title={names.get(fac.id)}>
+            <span className={`label truncate ${impact ? '!text-night' : ''}`} title={names.get(fac.id)}>
               {fac.id}
             </span>
-            <span className={`num text-[22px] font-bold leading-7 ${color}`}>
+            <span className={`num ${impact ? 'text-[17px]' : 'text-[22px]'} font-bold leading-7 ${color}`}>
               {!solved ? '—' : impact ? 'IMPACT' : `${fmt(eta, 1)} s`}
             </span>
-            <span className={`truncate text-[10px] ${impact ? 'text-base' : 'text-mute'}`}>
-              {!solved ? 'standby' : impact ? 'S-wave arrived' : 'to S-wave'}
+            <span className={`truncate text-[10px] ${impact ? 'text-night' : 'text-mute'}`}>
+              {!solved ? 'standby' : impact ? 'arrived' : 'to S-wave'}
             </span>
           </div>
         );
