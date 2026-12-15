@@ -14,7 +14,7 @@ CFLAGS_HOST  := $(CFLAGS_BASE) -D_POSIX_C_SOURCE=200809L
 LDFLAGS_HOST := -lm -lpthread
 
 CFLAGS_QNX   := $(CFLAGS_BASE) -D_QNX_SOURCE
-LDFLAGS_QNX  := -lm -lslog2
+LDFLAGS_QNX  := -lm -lslog2 -lsocket
 
 BUILD_DIR       := build
 HOST_BUILD_DIR  := $(BUILD_DIR)/host

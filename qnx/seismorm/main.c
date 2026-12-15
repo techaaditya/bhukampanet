@@ -40,6 +40,11 @@
 #define EOK 0
 #endif
 #include <devctl.h>
+/* resmgr handler prototypes take RESMGR_OCB_T; the default is void *, which
+ * makes io_funcs.read/devctl assignments incompatible. Found by the first
+ * real qcc compile (SDP 8.0). Defined before any resmgr header. */
+struct _iofunc_ocb;
+#define RESMGR_OCB_T struct _iofunc_ocb
 #include <sys/dispatch.h>
 #include <sys/iofunc.h>
 #include <sys/neutrino.h>
