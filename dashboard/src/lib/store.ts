@@ -93,6 +93,13 @@ export class TelemetryStore {
       }
     }
     for (const e of entries) this.ledger.set(e.seq_no, e);
+    // Keep only the newest unbroken run. If this tab missed entries (a snapshot from page load,
+    // then a later tail), the older run cannot be chained to the newer one, and a hole must not
+    // read as tampering when the proof is recomputed.
+    const seqs = [...this.ledger.keys()].sort((a, b) => a - b);
+    let runStart = 0;
+    for (let i = 1; i < seqs.length; i++) if (seqs[i] !== (seqs[i - 1] ?? 0) + 1) runStart = i;
+    for (const k of seqs.slice(0, runStart)) this.ledger.delete(k);
     if (this.ledger.size > LEDGER_KEEP) {
       const keys = [...this.ledger.keys()].sort((a, b) => a - b);
       for (const k of keys.slice(0, keys.length - LEDGER_KEEP)) this.ledger.delete(k);
