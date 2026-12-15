@@ -5,7 +5,7 @@ What produced the `*_qnx8.json`, `pidin_qnx8.txt`, `dev_bhukampa_status.json` an
 * Guest: QNX SDP 8.0 `x86_64` image built with `mkqnximage --type=qemu --arch=x86_64` (1 CPU, 1 GB RAM, virtio-net, user-mode networking with host ports 2222 to 22 and 9100 to 9100). Binaries built with `qcc` 12.2.0 (`make qnx-x86_64`) and deployed with `scripts/deploy_qemu.sh`.
 * Host: Windows 11, QEMU 11.1.0. **No hardware acceleration**: the WHPX accelerator failed on this machine ("Unexpected VP exit code 4"), so the guest ran under QEMU's TCG software CPU emulation. Absolute latencies therefore describe an emulated CPU, not real hardware and not a Raspberry Pi 5.
 * Every file's `runtime` field is `qnx8-qemu`, read from the target's own status document. The harness refuses to save a result otherwise.
-* Harness: `scripts/bench.py --mode qnx` over key-based ssh. Run at speed 1x. `git_commit` in the files is the repo HEAD when the run started; all runs used the `sensord` fixed-priority channel fix (commit `2743a5a`), whose source was committed after the scenario and storm runs started.
+* Harness: `scripts/bench.py --mode qnx` over key-based ssh. Run at speed 1x. `git_commit` in the files is the repo HEAD when the run started; all runs used the `sensord` fixed-priority channel fix (commit `2d39530`), whose source was committed after the scenario and storm runs started.
 
 ## Things the numbers do not show
 

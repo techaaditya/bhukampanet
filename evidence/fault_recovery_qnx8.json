@@ -4,7 +4,7 @@
   "runtime": "qnx8-qemu",
   "mode": "qnx",
   "timestamp_utc": "2026-12-15T17:30:13Z",
-  "git_commit": "2743a5a",
+  "git_commit": "2d39530",
   "speed": 1.0,
   "timing_valid": true,
   "hardware": {
