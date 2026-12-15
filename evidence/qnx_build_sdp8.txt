@@ -1,0 +1,44 @@
+# BhukampaNet QNX SDP 8.0 cross-build record
+# runtime: none executed. This is a COMPILE/LINK record only, not a run.
+## qcc -V
+cc: targets available in C:/Users/user/qnx800/host/win64/x86_64/etc/qcc:
+	12.2.0,gcc_ntoaarch64le
+	12.2.0,gcc_ntoaarch64le_cxx
+	12.2.0,gcc_ntoaarch64le_gpp
+	12.2.0,gcc_ntox86_64	(default)
+	12.2.0,gcc_ntox86_64_cxx
+	12.2.0,gcc_ntox86_64_gpp
+## build (make clean-less, forced)
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/sensord/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/sensord -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/detectd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/detectd -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/quorumd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/quorumd -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/seismorm/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/seismorm -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/supervisord/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/supervisord -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/bridged/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/bridged -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/stormd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/stormd -lm -lslog2 -lsocket
+qcc -Vgcc_ntox86_64 -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/ctl/bhukampa_ctl.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-x86_64/bhukampa_ctl -lm -lslog2 -lsocket
+[qnx-x86_64] Built targets: build/qnx-x86_64/sensord build/qnx-x86_64/detectd build/qnx-x86_64/quorumd build/qnx-x86_64/seismorm build/qnx-x86_64/supervisord build/qnx-x86_64/bridged build/qnx-x86_64/stormd build/qnx-x86_64/bhukampa_ctl
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/sensord/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/sensord -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/detectd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/detectd -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/quorumd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/quorumd -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/seismorm/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/seismorm -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/supervisord/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/supervisord -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/bridged/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/bridged -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/stormd/main.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/stormd -lm -lslog2 -lsocket
+qcc -Vgcc_ntoaarch64le -std=gnu11 -O2 -Wall -Wextra -Werror -Iqnx/common -D_QNX_SOURCE qnx/ctl/bhukampa_ctl.c qnx/common/bk_snapshot.c qnx/common/dsp.c qnx/common/ipc.c qnx/common/quorum.c qnx/common/rt_util.c qnx/common/sha256.c -o build/qnx-arm64/bhukampa_ctl -lm -lslog2 -lsocket
+[qnx-arm64] Built targets: build/qnx-arm64/sensord build/qnx-arm64/detectd build/qnx-arm64/quorumd build/qnx-arm64/seismorm build/qnx-arm64/supervisord build/qnx-arm64/bridged build/qnx-arm64/stormd build/qnx-arm64/bhukampa_ctl
+## exit=0
+## x86_64 bridged
+  Machine:                           Advanced Micro Devices X86-64
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libslog2.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libsocket.so.4]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
+## aarch64 seismorm
+  Machine:                           AArch64
+ 0x0000000000000001 (NEEDED)             Shared library: [libm.so.3]
+ 0x0000000000000001 (NEEDED)             Shared library: [libslog2.so.1]
+ 0x0000000000000001 (NEEDED)             Shared library: [libsocket.so.4]
+ 0x0000000000000001 (NEEDED)             Shared library: [libc.so.6]
+ 0x0000000000000001 (NEEDED)             Shared library: [libgcc_s.so.1]
