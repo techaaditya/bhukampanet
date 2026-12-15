@@ -16,6 +16,7 @@ import html
 import json
 import math
 import os
+import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
@@ -173,6 +174,17 @@ def build_report(hello, frame, verification, server=None, generated_at=None):
 
     # ---- facilities
     w("<h2>3. Kathmandu Valley facility warning margins</h2>")
+    # The ledger records the lead time at the instant the alert was dispatched: that, not the
+    # countdown at the final frame, is the warning the system actually gave.
+    for en in entries:
+        if en.get("event") == "ALERT_DISPATCHED":
+            m = re.search(r"eta\[(\w+)\]=([0-9.]+)s", str(en.get("summary", "")))
+            if m:
+                lead = float(m.group(2))
+                w("<div class=\"seal ok\"><b>Warning lead time at alert dispatch (recorded in the hash-chained ledger, seq %s):</b> "
+                  "%s S-wave ETA <b>%.1f s</b> &mdash; %+.1f s against the %.0f s action threshold.</div>" %
+                  (e(en.get("seq_no")), e(m.group(1)), lead, lead - ACTION_THRESHOLD_S, ACTION_THRESHOLD_S))
+            break
     names = {f.get("id"): f.get("name", "") for f in (hello.get("facilities") or [])}
     facs = alert.get("facilities") or []
     if facs and epi.get("valid"):
@@ -182,7 +194,8 @@ def build_report(hello, frame, verification, server=None, generated_at=None):
             eta = f.get("s_wave_eta_s")
             margin = (float(eta) - ACTION_THRESHOLD_S) if isinstance(eta, (int, float)) else None
             w("<tr><td>%s %s</td><td class=\"r\">%s</td><td class=\"r\">%s</td></tr>" %
-              (e(f.get("id")), e(names.get(f.get("id"), "")), e(_num(eta, "%.1f")), e(_num(margin, "%+.1f"))))
+              (e(f.get("id")), e(names.get(f.get("id"), "")), ("arrived" if isinstance(eta, (int, float)) and eta <= 0.05 else e(_num(eta, "%.1f"))),
+               ("-" if isinstance(eta, (int, float)) and eta <= 0.05 else e(_num(margin, "%+.1f")))))
         w("</table><div class=\"note\">ETA = S-wave arrival time from the solved epicenter (Vs 3.45 km/s) minus the "
           "scenario clock at the latest frame; it shrinks as the scenario advances. The threshold is the "
           "project's stated usable-warning target, not a regulatory value.</div>")

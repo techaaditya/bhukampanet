@@ -54,6 +54,8 @@ export class TelemetryStore {
   /** Estimated sim-seconds per wall-second (1 at real time, >1 when the target is accelerated). */
   simRate = 1;
   frameWall = 0;
+  /** After a restart the alert section clears a tick later than the clock: ignore regressions until this sim time. */
+  private graceUntilSim = 0;
 
   private listeners = new Set<Listener>();
   private pendingWall = 0;
@@ -131,6 +133,7 @@ export class TelemetryStore {
     const newSession = prev === null || timeWentBack || restarted || f.scenario_id !== prev.scenario_id;
     if (newSession) {
       this.session += 1;
+      this.graceUntilSim = f.sim_time_s + 1.0;
       this.rejectedUntil.clear();
       this.noiseRejectedUntil = 0;
       if (prev !== null) this.resetWaveforms();
@@ -144,7 +147,8 @@ export class TelemetryStore {
 
     if (sameRun && prev) {
       // Latch continuity, judged only inside one run (a scenario change or reset legitimately clears it).
-      if (f.alert.tier < prev.alert.tier || f.alert.alert_id < prev.alert.alert_id) this.continuity.lost += 1;
+      const inGrace = f.sim_time_s < this.graceUntilSim;
+      if (!inGrace && (f.alert.tier < prev.alert.tier || f.alert.alert_id < prev.alert.alert_id)) this.continuity.lost += 1;
       if (f.alert.dispatch_count > f.alert.alert_id) this.continuity.doubleFire += 1;
       if (f.stats.supervisor_restarts > prev.stats.supervisor_restarts) {
         this.continuity.restartsSeen += f.stats.supervisor_restarts - prev.stats.supervisor_restarts;

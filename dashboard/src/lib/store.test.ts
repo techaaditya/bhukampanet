@@ -107,12 +107,26 @@ describe('latch continuity (judged inside one run only)', () => {
 
   it('counts a tier drop mid-run as lost, but not a scenario change', () => {
     const s = new TelemetryStore();
-    s.ingestFrame(frame(0, 1, [station('A', 0, 5)], { alert: alert(3, 1, 1) }), 0);
-    s.ingestFrame(frame(1, 1.05, [station('A', 5, 5)], { alert: alert(3, 1, 1) }), 50);
+    s.ingestFrame(frame(0, 0, [station('A', 0, 5)], { alert: alert(0, 0, 0) }), 0);
+    s.ingestFrame(frame(1, 3, [station('A', 5, 5)], { alert: alert(3, 1, 1) }), 50);
+    s.ingestFrame(frame(2, 3.05, [station('A', 10, 5)], { alert: alert(3, 1, 1) }), 100);
     expect(s.continuity).toMatchObject({ lost: 0, doubleFire: 0 });
-    s.ingestFrame(frame(2, 1.1, [station('A', 10, 5)], { alert: alert(0, 0, 0) }), 100);
+    s.ingestFrame(frame(3, 3.1, [station('A', 15, 5)], { alert: alert(0, 0, 0) }), 150);
     expect(s.continuity.lost).toBe(1);
-    s.ingestFrame(frame(3, 0.05, [station('A', 0, 5)], { alert: alert(0, 0, 0), scenario_id: 1 }), 150);
+    s.ingestFrame(frame(4, 0.05, [station('A', 0, 5)], { alert: alert(0, 0, 0), scenario_id: 1 }), 200);
+    expect(s.continuity.lost).toBe(1);
+  });
+
+  it('ignores the one-tick stale alert right after a scenario restart', () => {
+    const s = new TelemetryStore();
+    s.ingestFrame(frame(0, 35, [station('A', 3500, 5)], { alert: alert(3, 1, 1) }), 0);
+    // restart: clock back at 0 but the alert section still shows the old latch for one frame
+    s.ingestFrame(frame(1, 0, [station('A', 0, 5)], { alert: alert(3, 1, 1) }), 50);
+    s.ingestFrame(frame(2, 0.05, [station('A', 5, 5)], { alert: alert(0, 0, 0) }), 100);
+    expect(s.continuity.lost).toBe(0);
+    // ...but a genuine mid-run regression after the grace window still counts
+    s.ingestFrame(frame(3, 5, [station('A', 10, 5)], { alert: alert(3, 1, 1) }), 150);
+    s.ingestFrame(frame(4, 5.05, [station('A', 15, 5)], { alert: alert(0, 0, 0) }), 200);
     expect(s.continuity.lost).toBe(1);
   });
 
