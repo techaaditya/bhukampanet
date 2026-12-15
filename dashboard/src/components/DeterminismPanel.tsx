@@ -173,11 +173,11 @@ export default function DeterminismPanel({ store, tick }: { store: TelemetryStor
       <div className="mt-auto grid grid-cols-[1fr_1fr_1.6fr] divide-x divide-line border-t border-line">
         <div className="px-3 py-2">
           <div className="label">Supervisor restarts</div>
-          <div className="num text-[20px] font-bold leading-6">{stats?.supervisor_restarts ?? 0}</div>
+          <div className="big text-[28px] leading-8">{stats?.supervisor_restarts ?? 0}</div>
         </div>
         <div className="px-3 py-2">
           <div className="label">Last recovery</div>
-          <div className="num text-[20px] font-bold leading-6">
+          <div className="big text-[28px] leading-8">
             {stats && stats.supervisor_restarts > 0 ? `${stats.last_restart_ms} ms` : '—'}
           </div>
         </div>

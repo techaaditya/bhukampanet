@@ -2,8 +2,22 @@
 @tailwind components;
 @tailwind utilities;
 
+@font-face { font-display: swap; font-family: 'Bhk Display'; src: local('Bahnschrift Condensed'), local('Bahnschrift SemiCondensed'), local('Bahnschrift'), local('Arial Narrow'); }
+
 :root {
   color-scheme: dark;
+  --bg: #090d11;
+  --panel: #0e141b;
+  --panel-hi: #131b24;
+  --line: #1d2835;
+  --ink: #e8e6df;
+  --mute: #8696a8;
+  --p: #38bdf8;
+  --s: #ef4444;
+  --warn: #f59e0b;
+  --ok: #22c55e;
+  --display: 'Bhk Display', 'Bahnschrift', 'Arial Narrow', 'Segoe UI', system-ui, sans-serif;
+  --mono: 'Cascadia Mono', 'SF Mono', Consolas, Menlo, ui-monospace, monospace;
 }
 
 html,
@@ -14,8 +28,8 @@ body,
 
 body {
   margin: 0;
-  background: #0b0f14;
-  color: #e6edf3;
+  background: var(--bg);
+  color: var(--ink);
   font-family: 'Segoe UI', system-ui, -apple-system, Roboto, Helvetica, Arial, sans-serif;
   font-size: 13px;
   overflow: hidden;
@@ -24,28 +38,38 @@ body {
 
 /* Every instrument readout is tabular so digits never jitter as they update. */
 .num {
-  font-family: 'Cascadia Mono', 'SF Mono', Consolas, Menlo, ui-monospace, monospace;
+  font-family: var(--mono);
   font-variant-numeric: tabular-nums;
   letter-spacing: 0;
 }
 
+/* Big readouts: condensed DIN-style numerals, the one place the page is loud. */
+.big {
+  font-family: var(--display);
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1;
+}
+
 .label {
-  font-size: 10px;
-  letter-spacing: 0.12em;
+  font-family: var(--display);
+  font-size: 11px;
+  letter-spacing: 0.14em;
   text-transform: uppercase;
-  color: #8b9bb0;
+  color: var(--mute);
   font-weight: 600;
 }
 
 .panel {
-  background: #121821;
-  border: 1px solid #233042;
+  background: var(--panel);
+  border: 1px solid var(--line);
 }
 
 /* Hairline scrollbars that match the instrument borders. */
 * {
   scrollbar-width: thin;
-  scrollbar-color: #233042 transparent;
+  scrollbar-color: var(--line) transparent;
 }
 
 button {
@@ -53,9 +77,34 @@ button {
 }
 
 button:focus-visible,
-a:focus-visible {
-  outline: 2px solid #38bdf8;
+a:focus-visible,
+select:focus-visible {
+  outline: 2px solid var(--p);
   outline-offset: 1px;
+}
+
+/* Live heartbeat on the runtime badge. */
+.live-dot {
+  display: inline-block;
+  width: 6px;
+  height: 6px;
+  margin-right: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  animation: live-beat 1.6s ease-in-out infinite;
+}
+@keyframes live-beat {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0.25; }
+}
+
+/* Alert tier badge breathes while an alert is active. */
+.tier-hot {
+  animation: tier-glow 1.4s ease-in-out infinite;
+}
+@keyframes tier-glow {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 68, 68, 0.55); }
+  50% { box-shadow: 0 0 0 5px rgba(239, 68, 68, 0); }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -70,7 +119,7 @@ a:focus-visible {
 
 /* ---------------------------------------------------------------- map */
 .leaflet-container {
-  background: #0b0f14;
+  background: var(--bg);
   font-family: inherit;
   outline: none;
 }
@@ -139,8 +188,9 @@ a:focus-visible {
   left: 17px;
   top: -8px;
   white-space: nowrap;
-  font: 600 11px 'Cascadia Mono', Consolas, ui-monospace, monospace;
-  color: #e6edf3;
+  font: 600 12px var(--display);
+  letter-spacing: 0.08em;
+  color: #e8e6df;
   text-shadow: 0 0 3px #0b0f14, 0 0 3px #0b0f14, 0 0 6px #0b0f14;
 }
 .stn .badge {
@@ -149,8 +199,8 @@ a:focus-visible {
   top: 6px;
   white-space: nowrap;
   display: none;
-  font: 700 9px 'Segoe UI', system-ui, sans-serif;
-  letter-spacing: 0.08em;
+  font: 700 10px var(--display);
+  letter-spacing: 0.1em;
   padding: 1px 4px;
   background: #f59e0b;
   color: #0b0f14;
@@ -254,8 +304,22 @@ a:focus-visible {
   left: 10px;
   top: 4px;
   white-space: nowrap;
-  font: 600 9px 'Segoe UI', system-ui, sans-serif;
-  letter-spacing: 0.06em;
+  font: 600 10px var(--display);
+  letter-spacing: 0.1em;
   color: #8b9bb0;
   text-shadow: 0 0 3px #0b0f14, 0 0 3px #0b0f14;
+}
+
+/* Valley facility labels only once zoomed in: at regional zoom they pile on NP-KTM. */
+.zoom-far .fac .lbl {
+  display: none;
+}
+.leaflet-container.zoom-far {
+  cursor: grab;
+}
+.stn .ring {
+  box-shadow: 0 0 0 4px rgba(9, 13, 17, 0.55);
+}
+.stn[data-state='triggered'] .ring {
+  box-shadow: 0 0 14px rgba(56, 189, 248, 0.45), 0 0 0 4px rgba(9, 13, 17, 0.55);
 }

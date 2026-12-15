@@ -5,7 +5,8 @@ import { fmt, fmtG } from '../lib/format';
 const INK = '#E6EDF3';
 const P = '#38BDF8';
 const CRIT = '#EF4444';
-const GRID = '#1b2635';
+const GRID = '#1f2c3b';
+const GRID_MINOR = 'rgba(134, 150, 168, 0.07)';
 const MUTE = '#8B9BB0';
 const AMP_FLOOR_G = 0.0005;
 
@@ -42,6 +43,20 @@ function drawTrack(
   const xOf = (abs: number) => w - (newest - abs) * px;
 
   g.lineWidth = 1;
+  // chart-paper minor ticks every 0.1 s
+  if (ring && length > 0) {
+    const step = Math.max(1, Math.round(sampleRate / 10));
+    g.strokeStyle = GRID_MINOR;
+    g.beginPath();
+    const firstMinor = Math.ceil((newest - (RING_SAMPLES - 1)) / step) * step;
+    for (let a = firstMinor; a <= newest; a += step) {
+      if (a % sampleRate === 0) continue;
+      const x = Math.round(xOf(a)) + 0.5;
+      g.moveTo(x, 0);
+      g.lineTo(x, h);
+    }
+    g.stroke();
+  }
   g.strokeStyle = GRID;
   g.beginPath();
   if (ring && length > 0) {
@@ -162,7 +177,7 @@ export default function SeismographPanel({ store, tick }: { store: TelemetryStor
             <div key={s.id} className="relative min-h-0 flex-1">
               <canvas ref={(el) => { canvases.current[i] = el; }} className="absolute inset-0 h-full w-full" />
               <div className="pointer-events-none absolute left-2 top-1 flex items-center gap-2">
-                <span className="num text-[11px] font-bold">{s.id}</span>
+                <span className="big text-[15px] tracking-[0.08em]">{s.id}</span>
                 <span
                   className={`num px-1 text-[10px] font-semibold ${trig ? 'bg-p text-night' : 'border border-line text-mute'}`}
                   title="Short-term / long-term average ratio"

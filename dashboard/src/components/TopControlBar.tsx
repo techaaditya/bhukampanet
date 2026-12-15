@@ -40,7 +40,7 @@ function Btn(props: {
   children: React.ReactNode;
 }) {
   const { onClick, disabled, active, danger, title, children } = props;
-  const base = 'flex items-center gap-1.5 whitespace-nowrap border px-2 py-1.5 text-[11px] font-semibold transition-colors disabled:cursor-not-allowed disabled:opacity-40';
+  const base = 'flex items-center gap-1.5 whitespace-nowrap border px-1.5 py-1.5 font-display text-[12px] font-semibold uppercase tracking-[0.03em] transition-colors disabled:cursor-not-allowed disabled:opacity-40';
   const tone = active
     ? 'border-warn bg-warn text-night'
     : danger
@@ -92,17 +92,25 @@ export default function TopControlBar({ store, bridge, tick }: { store: Telemetr
   void tick;
 
   return (
-    <header className="relative flex h-14 shrink-0 items-center gap-3 border-b border-line bg-panel px-3">
+    <header className="relative flex h-14 shrink-0 items-center gap-1.5 border-b border-line bg-panel px-3">
       <div className="flex shrink-0 items-center gap-2">
-        <svg width="26" height="20" viewBox="0 0 26 20" aria-hidden>
+        <svg width="30" height="22" viewBox="0 0 26 20" aria-hidden>
           <polyline points="1,11 6,11 8.5,4 12,17 15,1.5 18.5,14 21,11 25,11" fill="none" stroke="#38BDF8" strokeWidth="2" strokeLinejoin="round" />
         </svg>
-        <span className="text-[14px] font-bold tracking-[0.16em]">BHUKAMPANET</span>
-        <span className={`num whitespace-nowrap px-1.5 py-0.5 text-[10px] font-bold ${rt.cls}`}>{rt.text}</span>
-        <span className={`num whitespace-nowrap px-1.5 py-0.5 text-[10px] font-bold ${tier.cls}`} role="status">{tier.text}</span>
+        <span className="big text-[19px] tracking-[0.1em]">BHUKAMPA<span className="text-p">NET</span></span>
+        <span className={`num whitespace-nowrap px-1.5 py-0.5 text-[10px] font-bold ${rt.cls}`}>
+          {rt.text.includes('LIVE') && <span className="live-dot" aria-hidden />}
+          {rt.text}
+        </span>
+        <span
+          className={`num whitespace-nowrap px-2 py-0.5 text-[11px] font-bold ${tier.cls} ${f && f.alert.tier >= 3 ? 'tier-hot' : ''}`}
+          role="status"
+        >
+          {tier.text}
+        </span>
       </div>
 
-      <nav className="mx-auto flex shrink-0 gap-1" aria-label="Scenario">
+      <nav className="mx-auto flex shrink-0 gap-0.5" aria-label="Scenario">
         {SCENARIO_NAMES.map((n: ScenarioName) => (
           <Btn
             key={n}
@@ -154,7 +162,7 @@ export default function TopControlBar({ store, bridge, tick }: { store: Telemetr
         </Btn>
         <a
           href={api.reportUrl}
-          className="flex items-center gap-1.5 whitespace-nowrap border border-line px-2 py-1.5 text-[11px] font-semibold text-ink hover:border-mute"
+          className="flex items-center gap-1.5 whitespace-nowrap border border-line px-1.5 py-1.5 font-display text-[12px] font-semibold uppercase tracking-[0.03em] text-ink hover:border-mute"
           title="Download the standalone HTML incident report"
         >
           <span className="hidden min-[1560px]:inline-flex"><Download size={13} /></span> Export Report

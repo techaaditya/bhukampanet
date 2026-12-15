@@ -42,6 +42,10 @@ export default function SeismicMap({ store, tick }: { store: TelemetryStore; tic
     if (!el) return;
     const map = L.map(el, { center: CENTER, zoom: 9, zoomControl: false, attributionControl: !!TILE_URL, preferCanvas: true });
     L.control.zoom({ position: 'bottomright' }).addTo(map);
+    // Facility labels collide inside the valley at regional zoom; show them once zoomed in.
+    const syncZoomClass = () => el.classList.toggle('zoom-far', map.getZoom() < 11);
+    map.on('zoomend', syncZoomClass);
+    syncZoomClass();
     map.attributionControl?.setPrefix(false);
     const grid = new GraticuleLayer().addTo(map);
     grid.setBoost(!TILE_URL);
@@ -193,7 +197,7 @@ export default function SeismicMap({ store, tick }: { store: TelemetryStore; tic
       {/* HUD */}
       <div className="panel pointer-events-none absolute left-3 top-3 z-[500] min-w-[210px] px-3 py-2">
         <div className="label">Scenario clock</div>
-        <div className="num text-[20px] font-bold leading-6">T+ {fmt(f?.sim_time_s, 2)} s</div>
+        <div className="big mt-0.5 text-[30px]">T+ {fmt(f?.sim_time_s, 2)}<span className="ml-1 text-[16px] opacity-60">s</span></div>
         {ep?.valid ? (
           <div className="num mt-1 text-[11px] leading-4 text-mute">
             <div>{fmtCoord(ep.lat, 'N', 'S')} {fmtCoord(ep.lon, 'E', 'W')}</div>
@@ -212,7 +216,7 @@ export default function SeismicMap({ store, tick }: { store: TelemetryStore; tic
 
       {basemap === 'grid' && (
         <div className="pointer-events-none absolute right-3 top-3 z-[500] text-[10px] font-semibold uppercase tracking-[0.12em] text-mute">
-          Offline coordinate grid · WGS84
+          Offline coordinate grid Â· WGS84
         </div>
       )}
 
