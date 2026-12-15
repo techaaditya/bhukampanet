@@ -21,8 +21,8 @@ and every decision is written to a SHA-256 hash-chained ledger you can verify in
 |---|---|
 | C11 sources for all seven processes, CLI, host bridge, dashboard | Written, built with `-Wall -Wextra -Werror`, unit and end-to-end tested |
 | Tests | 4,346 C checks plus 19 Python and 14 TypeScript tests, all passing on the host simulation |
-| Cross-compiled with `qcc` against the real QNX SDP 8.0 | **Not yet.** QNX-only code paths are written but have only been syntax-checked against stand-in headers |
-| Run on QNX 8.0 (QEMU) | **Not yet.** Every number in this README is stamped `host-posix-sim` |
+| Cross-compiled with `qcc` against the real QNX SDP 8.0 | **Yes, compile and link only.** All 8 binaries build for x86_64 and aarch64le with qcc 12.2.0 and `-Wall -Wextra -Werror` ([`evidence/qnx_build_sdp8.txt`](evidence/qnx_build_sdp8.txt)). The first compile found two real mismatches, now fixed |
+| Run on QNX 8.0 (QEMU) | **Not yet.** Compiling is not running. Every number in this README is stamped `host-posix-sim` |
 | Real-time isolation under CPU overload measured | **No.** See [Results](#verified-results-host-simulation-only) |
 
 `evidence/*_qnx8.json` (runtime stamp `qnx8-qemu`) will appear when the QNX run is done; the benchmark harness

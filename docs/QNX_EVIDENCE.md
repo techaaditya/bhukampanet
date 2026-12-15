@@ -8,8 +8,8 @@ are resolved by script and re-checked by `python3 scripts/check_docs.py` (run it
 | Question | Answer |
 |---|---|
 | Implemented in the source at the cited line? | **Yes**, every row below. |
-| Compiled with `qcc` against the real QNX SDP 8.0 headers? | **Not yet.** The `__QNX__` branches have only been syntax-checked against stand-in headers I wrote, which proves nothing about the real API. |
-| Run on QNX 8.0 (QEMU)? | **Not yet.** All measured numbers in `evidence/` are stamped `host-posix-sim`. |
+| Compiled with `qcc` against the real QNX SDP 8.0 headers? | **Yes, compile and link only.** All 8 binaries build for x86_64 (`gcc_ntox86_64`) and for aarch64le (`gcc_ntoaarch64le`) with qcc 12.2.0 and `-Wall -Wextra -Werror`. The record is `evidence/qnx_build_sdp8.txt`. The first compile found two real mismatches (resmgr handler OCB type in `seismorm`, missing `-lsocket` for `bridged`), fixed in commit `8280a21`. |
+| Run on QNX 8.0 (QEMU)? | **Not yet.** A binary that compiles and links is not a binary that has been shown to behave correctly on QNX. All measured numbers in `evidence/` are stamped `host-posix-sim`. |
 | Real-time isolation measured? | **No.** The host storm run could not obtain `SCHED_FIFO` (Docker Desktop denies it), so `evidence/storm_comparison_host.json` carries a warning and shows no isolation. |
 
 The last column says what to run on the QNX target to prove each row. When those runs exist they are saved as
@@ -30,9 +30,9 @@ The last column says what to run on the QNX target to prove each row. When those
 | 8 | Absolute-deadline timer | [`qnx/sensord/main.c:293`](../qnx/sensord/main.c#L293) | `timer_settime(tid, TIMER_ABSTIME` | Absolute deadlines: no cumulative drift, a late tick does not push later ticks. | sensord lateness avg/max in the stop line |
 | 9 | Pulse receive | [`qnx/sensord/main.c:301`](../qnx/sensord/main.c#L301) | `MsgReceive(chid, &pulse` | sensord blocks on the pulse channel. | `pidin` shows sensord RECEIVE-blocked |
 | 10 | Resource manager (dispatch) | [`qnx/seismorm/main.c:5`](../qnx/seismorm/main.c#L5) | `dispatch_create()` | seismorm owns the /dev/bhukampa/* namespace. | `ls /dev/bhukampa` |
-| 11 | iofunc init | [`qnx/seismorm/main.c:237`](../qnx/seismorm/main.c#L237) | `iofunc_func_init(_RESMGR_CONNECT_NFUNCS` | Default connect/io handlers, then overridden for open and devctl. | `cat /dev/bhukampa/status` |
-| 12 | resmgr_attach | [`qnx/seismorm/main.c:255`](../qnx/seismorm/main.c#L255) | `resmgr_attach(dpp, &rattr, path` | Registers status, mesh, ledger, stats, ctl. | `ls -l /dev/bhukampa` |
-| 13 | devctl handler | [`qnx/seismorm/main.c:167`](../qnx/seismorm/main.c#L167) | `static int io_devctl(resmgr_context_t` | Validates magic, range, size and write access before touching state. | `bhukampa_ctl scenario gorkha`; a bad code returns exit 2 |
+| 11 | iofunc init | [`qnx/seismorm/main.c:242`](../qnx/seismorm/main.c#L242) | `iofunc_func_init(_RESMGR_CONNECT_NFUNCS` | Default connect/io handlers, then overridden for open and devctl. | `cat /dev/bhukampa/status` |
+| 12 | resmgr_attach | [`qnx/seismorm/main.c:260`](../qnx/seismorm/main.c#L260) | `resmgr_attach(dpp, &rattr, path` | Registers status, mesh, ledger, stats, ctl. | `ls -l /dev/bhukampa` |
+| 13 | devctl handler | [`qnx/seismorm/main.c:172`](../qnx/seismorm/main.c#L172) | `static int io_devctl(resmgr_context_t` | Validates magic, range, size and write access before touching state. | `bhukampa_ctl scenario gorkha`; a bad code returns exit 2 |
 | 14 | devctl client | [`qnx/common/bk_snapshot.c:491`](../qnx/common/bk_snapshot.c#L491) | `devctl(fd, DCMD_BHUKAMPA_FAULT` | How bridged and bhukampa_ctl reach seismorm without sharing memory writes. | `bhukampa_ctl fault storm-on` |
 | 15 | devctl command codes | [`qnx/common/bhukampa_proto.h:282`](../qnx/common/bhukampa_proto.h#L282) | `#define DCMD_BHUKAMPA_RESET` | RESET, SCENARIO, FAULT, GET_STATS. | `bhukampa_ctl get-stats` |
 | 16 | shm_open (create, single initialiser) | [`qnx/common/rt_util.c:128`](../qnx/common/rt_util.c#L128) | `shm_open(BHUKAMPA_SHM_NAME, O_RDWR \| O_CREAT \| O_EXCL` | O_EXCL elects exactly one initialiser when several daemons start together. | `ls /dev/shmem/bhukampa_shm` |
@@ -84,6 +84,6 @@ dispatched once.
 ## What is deliberately not claimed
 
 * No latency figure here was measured on QNX.
-* `PROCMGR_AID_*` constants in `bridged` follow the names in the project notes and must be confirmed against the
-  installed SDP headers on the first `qcc` build.
+* No QNX binary has been executed. The `PROCMGR_AID_*` names in `bridged` and the resmgr/devctl code in `seismorm`
+  now compile against the real SDP 8.0 headers, but their runtime behaviour on a QNX kernel is untested.
 * The estimated magnitude uses illustrative, uncalibrated coefficients on synthetic data.

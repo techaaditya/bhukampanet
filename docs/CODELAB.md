@@ -58,13 +58,15 @@ make qnx-x86_64      # qcc -Vgcc_ntox86_64
 make qnx-arm64       # qcc -Vgcc_ntoaarch64le
 ```
 
-Flags are `-std=gnu11 -O2 -Wall -Wextra -Werror -D_QNX_SOURCE`, linked with `-lm -lslog2`. On QNX 8.0 the
+Flags are `-std=gnu11 -O2 -Wall -Wextra -Werror -D_QNX_SOURCE`, linked with `-lm -lslog2 -lsocket`. On QNX 8.0 the
 POSIX threads, timers, shared memory, channels and resource-manager APIs are in `libc`, so do **not** add `-lrt` or
 `-lpthread`.
 
-**[QNX: procedure]** Expect a clean build: `-Werror` is on, so any real API mismatch stops the build. The first
-`qcc` build is the moment the `__QNX__` branches meet the real headers for the first time in this project; if a
-constant or prototype differs (for example the `PROCMGR_AID_*` names in `bridged`), fix it there and nowhere else.
+**[QNX: verified compile]** With QNX SDP 8.0 (qcc 12.2.0) both targets build all 8 binaries with `-Werror`; the
+record is `evidence/qnx_build_sdp8.txt`. The first real compile found two mismatches that my earlier syntax checks
+could not: resource-manager handlers take `RESMGR_OCB_T` (a `void *` unless you define it before the headers), and
+`bridged` needs `-lsocket` (so `LDFLAGS_QNX` is `-lm -lslog2 -lsocket`). This proves the code compiles and links
+against the real headers. It does not prove it behaves correctly on a QNX kernel; no binary has been run there.
 
 **[host: verified]** The same sources build and pass their unit tests on the host:
 
@@ -393,8 +395,8 @@ no escapes, no duplicate keys. 26 hostile inputs (including `{"cmd":"kill","targ
 `tests/test_snapshot_ctl.c`. Commands are rate limited to five per second per client.
 
 **[QNX: procedure]** On the target, confirm the hardening took effect: from a shell running as `bridged`'s user, an
-attempt to change priority, spawn or signal must fail with `EPERM`. The exact `PROCMGR_AID_*` names should be checked
-against your SDP headers on the first `qcc` build.
+attempt to change priority, spawn or signal must fail with `EPERM`. The `PROCMGR_AID_*` names compile against the
+SDP 8.0 headers; whether the lock takes effect at run time has not been tested.
 
 Finally, the host side:
 
