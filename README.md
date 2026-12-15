@@ -122,14 +122,14 @@ BhukampaNet is designed around QNX-native mechanisms, listed with file and line 
 `MsgSend`/`MsgReceive`/`MsgReply`, `SIGEV_PULSE_INIT` with `TIMER_ABSTIME` pulses, `resmgr_attach` with `iofunc_*`
 and `devctl`, `shm_open` + `mmap` seqlock latches, a `SCHED_FIFO` + `mlockall` priority ladder, `ClockCycles()` with
 `SYSPAGE_ENTRY(qtime)`, `posix_spawn` + `waitid` death reaping, `procmgr_ability()` capability dropping and `slog2c`
-logging. That document also states plainly which of these have been compiled and run on QNX (none yet) and gives the
-command that proves each one on the target.
+logging. That document also states plainly that all of it now compiles and links against the real SDP 8.0 but none of it has
+been run on QNX yet, and gives the command that proves each one on the target.
 
 ## Build and run
 
 **Toolchain:** QNX SDP 8.0, `qcc`. **Targets:** QEMU `x86_64` (`-Vgcc_ntox86_64`) and `aarch64le`
 (`-Vgcc_ntoaarch64le`, Raspberry Pi 5). Flags: `-std=gnu11 -O2 -Wall -Wextra -Werror -D_QNX_SOURCE`, linked with
-`-lm -lslog2`.
+`-lm -lslog2 -lsocket`.
 
 ```bash
 # QNX (needs the SDP)
