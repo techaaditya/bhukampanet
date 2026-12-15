@@ -1,0 +1,10 @@
+QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64
+CPU:X86_64 Release:8.0.0  FreeMem:860MB/1023MB BootTime:Dec 15 17:07:04 UTC 2026
+Processes: 28, Threads: 109
+Processor1: 686 AMD 686 F6M6S3 2607MHz FPU 
+total 0
+crw-rw----  1 root root 0,   1 2026-12-15 17:32 ctl
+cr--r--r--  1 root root 0,   1 2026-12-15 17:32 ledger
+cr--r--r--  1 root root 0,   1 2026-12-15 17:32 mesh
+cr--r--r--  1 root root 0,   1 2026-12-15 17:32 stats
+cr--r--r--  1 root root 0,   1 2026-12-15 17:32 status

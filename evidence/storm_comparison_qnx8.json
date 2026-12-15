@@ -1,0 +1,259 @@
+{
+  "schema": 1,
+  "experiment": "cpu_storm_realtime_vs_best_effort",
+  "runtime": "qnx8-qemu",
+  "mode": "qnx",
+  "timestamp_utc": "2026-12-15T17:24:45Z",
+  "git_commit": "01e1ce7",
+  "speed": 1.0,
+  "timing_valid": true,
+  "hardware": {
+    "uname": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+    "pidin_info": "CPU:X86_64 Release:8.0.0  FreeMem:866MB/1023MB BootTime:Dec 15 17:07:04 UTC 2026\nProcesses: 22, Threads: 102\nProcessor1: 686 AMD 686 F6M6S3 2607MHz FPU",
+    "qemu_flags": "qemu-system-x86_64 11.1.0 -accel tcg -cpu max -smp 1 -m 1G -drive if=ide(disk-qemu.vmdk) -netdev user(hostfwd 2222->22, 9100->9100) -device virtio-net-pci -kernel ifs.bin -nographic(serial tcp) ; image built by mkqnximage 8.0 --type=qemu --arch=x86_64; Windows host, NO hardware acceleration (WHPX failed)",
+    "ssh_target": "localhost:2222"
+  },
+  "disclaimer": "BhukampaNet is an engineering prototype and not a certified life-safety system; do not rely on it for operational earthquake protection. Scenarios are synthetic.",
+  "scenario": "gorkha_2015_m78",
+  "storm_threads": 2,
+  "conditions": [
+    {
+      "label": "baseline_no_storm",
+      "scheduling": "real-time (SCHED_FIFO 45..62)",
+      "storm": "none",
+      "realtime_priorities_granted": true,
+      "sample_to_detect_us": {
+        "count": 3500,
+        "min_us": 67,
+        "p50_us": 191,
+        "p95_us": 387,
+        "p99_us": 652,
+        "max_us": 6427,
+        "deadline_misses": 0
+      },
+      "detect_to_quorum_us": {
+        "count": 10,
+        "min_us": 229,
+        "p50_us": 807,
+        "p95_us": 8025,
+        "p99_us": 8025,
+        "max_us": 8025,
+        "deadline_misses": 0
+      },
+      "sensord": {
+        "ticks": 6503,
+        "sent": 3500,
+        "failed": 0,
+        "blackout_dropped": 0,
+        "lateness_avg_us": 14339840,
+        "lateness_max_us": 29416803,
+        "reconnects": 1
+      },
+      "final_tier": "CONFIRMED_QUAKE",
+      "alert_id": 1,
+      "dispatch_count": 1,
+      "frames_failed": 0,
+      "ledger_chain_ok": true,
+      "storm_report": null,
+      "process_log": {
+        "rt_not_granted": 0,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 6503,
+          "sent": 3500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 14339840,
+          "lateness_max_us": 29416803,
+          "reconnects": 1
+        }
+      }
+    },
+    {
+      "label": "realtime_with_storm",
+      "scheduling": "real-time (SCHED_FIFO 45..62)",
+      "storm": "protected",
+      "realtime_priorities_granted": true,
+      "sample_to_detect_us": {
+        "count": 3500,
+        "min_us": 112,
+        "p50_us": 194,
+        "p95_us": 383,
+        "p99_us": 782,
+        "max_us": 19346,
+        "deadline_misses": 1
+      },
+      "detect_to_quorum_us": {
+        "count": 10,
+        "min_us": 176,
+        "p50_us": 756,
+        "p95_us": 18414,
+        "p99_us": 18414,
+        "max_us": 18414,
+        "deadline_misses": 1
+      },
+      "sensord": {
+        "ticks": 6640,
+        "sent": 3500,
+        "failed": 0,
+        "blackout_dropped": 0,
+        "lateness_avg_us": 18164195,
+        "lateness_max_us": 35996668,
+        "reconnects": 1
+      },
+      "final_tier": "CONFIRMED_QUAKE",
+      "alert_id": 1,
+      "dispatch_count": 1,
+      "frames_failed": 0,
+      "ledger_chain_ok": true,
+      "storm_report": {
+        "tool": "stormd",
+        "runtime": "qnx8-qemu",
+        "mode": "protected",
+        "priority_lowered": true,
+        "threads": 2,
+        "duration_requested_s": 50,
+        "wall_s": 50.649,
+        "cpu_s_per_thread": [
+          22.431,
+          22.743
+        ],
+        "iterations": 7104,
+        "completed": true
+      },
+      "process_log": {
+        "rt_not_granted": 0,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 6640,
+          "sent": 3500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 18164195,
+          "lateness_max_us": 35996668,
+          "reconnects": 1
+        }
+      }
+    },
+    {
+      "label": "best_effort_with_storm",
+      "scheduling": "best-effort (all SCHED_OTHER, equal priority)",
+      "storm": "unprotected",
+      "realtime_priorities_granted": false,
+      "sample_to_detect_us": {
+        "count": 3500,
+        "min_us": 58,
+        "p50_us": 195,
+        "p95_us": 1064,
+        "p99_us": 14674,
+        "max_us": 117967,
+        "deadline_misses": 59
+      },
+      "detect_to_quorum_us": {
+        "count": 10,
+        "min_us": 205,
+        "p50_us": 522,
+        "p95_us": 32059,
+        "p99_us": 32059,
+        "max_us": 32059,
+        "deadline_misses": 1
+      },
+      "sensord": {
+        "ticks": 6435,
+        "sent": 3500,
+        "failed": 0,
+        "blackout_dropped": 0,
+        "lateness_avg_us": 15970705,
+        "lateness_max_us": 31963020,
+        "reconnects": 1
+      },
+      "final_tier": "CONFIRMED_QUAKE",
+      "alert_id": 1,
+      "dispatch_count": 1,
+      "frames_failed": 0,
+      "ledger_chain_ok": true,
+      "storm_report": {
+        "tool": "stormd",
+        "runtime": "qnx8-qemu",
+        "mode": "unprotected",
+        "priority_lowered": false,
+        "threads": 2,
+        "duration_requested_s": 50,
+        "wall_s": 50.329,
+        "cpu_s_per_thread": [
+          21.923,
+          23.117
+        ],
+        "iterations": 6848,
+        "completed": true
+      },
+      "process_log": {
+        "rt_not_granted": 0,
+        "mlock_failed": 0,
+        "seqlock_repairs": 0,
+        "sensord": {
+          "ticks": 6435,
+          "sent": 3500,
+          "failed": 0,
+          "blackout_dropped": 0,
+          "lateness_avg_us": 15970705,
+          "lateness_max_us": 31963020,
+          "reconnects": 1
+        }
+      }
+    }
+  ],
+  "comparison": {
+    "sample_to_detect_us.p50_us": {
+      "baseline": 191,
+      "realtime_storm": 194,
+      "best_effort_storm": 195,
+      "best_effort_over_realtime": 1.01
+    },
+    "sample_to_detect_us.p95_us": {
+      "baseline": 387,
+      "realtime_storm": 383,
+      "best_effort_storm": 1064,
+      "best_effort_over_realtime": 2.78
+    },
+    "sample_to_detect_us.p99_us": {
+      "baseline": 652,
+      "realtime_storm": 782,
+      "best_effort_storm": 14674,
+      "best_effort_over_realtime": 18.76
+    },
+    "sample_to_detect_us.max_us": {
+      "baseline": 6427,
+      "realtime_storm": 19346,
+      "best_effort_storm": 117967,
+      "best_effort_over_realtime": 6.1
+    },
+    "detect_to_quorum_us.p50_us": {
+      "baseline": 807,
+      "realtime_storm": 756,
+      "best_effort_storm": 522,
+      "best_effort_over_realtime": 0.69
+    },
+    "detect_to_quorum_us.p95_us": {
+      "baseline": 8025,
+      "realtime_storm": 18414,
+      "best_effort_storm": 32059,
+      "best_effort_over_realtime": 1.74
+    },
+    "detect_to_quorum_us.p99_us": {
+      "baseline": 8025,
+      "realtime_storm": 18414,
+      "best_effort_storm": 32059,
+      "best_effort_over_realtime": 1.74
+    },
+    "detect_to_quorum_us.max_us": {
+      "baseline": 8025,
+      "realtime_storm": 18414,
+      "best_effort_storm": 32059,
+      "best_effort_over_realtime": 1.74
+    }
+  },
+  "notes": []
+}

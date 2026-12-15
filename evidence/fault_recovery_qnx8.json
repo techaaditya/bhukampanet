@@ -1,0 +1,288 @@
+{
+  "schema": 1,
+  "experiment": "mid_quake_fault_containment",
+  "runtime": "qnx8-qemu",
+  "mode": "qnx",
+  "timestamp_utc": "2026-12-15T17:30:13Z",
+  "git_commit": "2743a5a",
+  "speed": 1.0,
+  "timing_valid": true,
+  "hardware": {
+    "uname": "QNX noname 8.0.0 2026/10/30-09:10:05EDT x86pc x86_64",
+    "pidin_info": "CPU:X86_64 Release:8.0.0  FreeMem:865MB/1023MB BootTime:Dec 15 17:07:04 UTC 2026\nProcesses: 22, Threads: 102\nProcessor1: 686 AMD 686 F6M6S3 2607MHz FPU",
+    "qemu_flags": "qemu-system-x86_64 11.1.0 -accel tcg -cpu max -smp 1 -m 1G -drive if=ide(disk-qemu.vmdk) -netdev user(hostfwd 2222->22, 9100->9100) -device virtio-net-pci -kernel ifs.bin -nographic(serial tcp) ; image built by mkqnximage 8.0 --type=qemu --arch=x86_64; Windows host, NO hardware acceleration (WHPX failed)",
+    "ssh_target": "localhost:2222"
+  },
+  "disclaimer": "BhukampaNet is an engineering prototype and not a certified life-safety system; do not rely on it for operational earthquake protection. Scenarios are synthetic.",
+  "scenario": "gorkha_2015_m78",
+  "kills": [
+    {
+      "n": 1,
+      "worker": "quorumd",
+      "old_pid": 9158658,
+      "new_pid": 9400346,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 5.057
+    },
+    {
+      "n": 2,
+      "worker": "detectd",
+      "old_pid": 9158674,
+      "new_pid": 9502747,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 5.032
+    },
+    {
+      "n": 3,
+      "worker": "quorumd",
+      "old_pid": 9400346,
+      "new_pid": 9609241,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 5.619
+    },
+    {
+      "n": 4,
+      "worker": "detectd",
+      "old_pid": 9502747,
+      "new_pid": 9715738,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 4.713
+    },
+    {
+      "n": 5,
+      "worker": "quorumd",
+      "old_pid": 9609241,
+      "new_pid": 9822235,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 5.059
+    },
+    {
+      "n": 6,
+      "worker": "detectd",
+      "old_pid": 9715738,
+      "new_pid": 9928729,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 5.175
+    },
+    {
+      "n": 7,
+      "worker": "quorumd",
+      "old_pid": 9822235,
+      "new_pid": 10035226,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 4.401
+    },
+    {
+      "n": 8,
+      "worker": "detectd",
+      "old_pid": 9928729,
+      "new_pid": 10145816,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 4.965
+    },
+    {
+      "n": 9,
+      "worker": "quorumd",
+      "old_pid": 10035226,
+      "new_pid": 10248219,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 4.715
+    },
+    {
+      "n": 10,
+      "worker": "detectd",
+      "old_pid": 10145816,
+      "new_pid": 10358809,
+      "respawned": true,
+      "tier_after": 3,
+      "alert_id_after": 1,
+      "dispatch_count_after": 1,
+      "observed_by_harness_s": 4.881
+    }
+  ],
+  "kill_signal": "SIGKILL (kill -9)",
+  "alert_before_kills": {
+    "alert_id": 1,
+    "dispatch_count": 1,
+    "tier": 3,
+    "epicenter": {
+      "valid": true,
+      "lat": 28.23704,
+      "lon": 84.74042,
+      "origin_time_s": 0.054,
+      "est_mw": 7.23,
+      "residual_km": 0.09
+    }
+  },
+  "alert_after": {
+    "tier": "CONFIRMED_QUAKE",
+    "alert_id": 1,
+    "dispatch_count": 1,
+    "epicenter_error_km": 1.0
+  },
+  "supervisor_restarts": 10,
+  "recoveries_from_ledger": [
+    {
+      "worker": "quorumd",
+      "signal": 9,
+      "new_pid": 9400346,
+      "death_to_spawn_ms": 73.8,
+      "death_to_ready_ms": 221.36,
+      "restart_no": 1
+    },
+    {
+      "worker": "detectd",
+      "signal": 9,
+      "new_pid": 9502747,
+      "death_to_spawn_ms": 66.61,
+      "death_to_ready_ms": 238.24,
+      "restart_no": 2
+    },
+    {
+      "worker": "quorumd",
+      "signal": 9,
+      "new_pid": 9609241,
+      "death_to_spawn_ms": 56.26,
+      "death_to_ready_ms": 270.29,
+      "restart_no": 3
+    },
+    {
+      "worker": "detectd",
+      "signal": 9,
+      "new_pid": 9715738,
+      "death_to_spawn_ms": 75.54,
+      "death_to_ready_ms": 196.03,
+      "restart_no": 4
+    },
+    {
+      "worker": "quorumd",
+      "signal": 9,
+      "new_pid": 9822235,
+      "death_to_spawn_ms": 69.85,
+      "death_to_ready_ms": 230.17,
+      "restart_no": 5
+    },
+    {
+      "worker": "detectd",
+      "signal": 9,
+      "new_pid": 9928729,
+      "death_to_spawn_ms": 110.52,
+      "death_to_ready_ms": 286.49,
+      "restart_no": 6
+    },
+    {
+      "worker": "quorumd",
+      "signal": 9,
+      "new_pid": 10035226,
+      "death_to_spawn_ms": 36.83,
+      "death_to_ready_ms": 103.57,
+      "restart_no": 7
+    },
+    {
+      "worker": "detectd",
+      "signal": 9,
+      "new_pid": 10145816,
+      "death_to_spawn_ms": 103.18,
+      "death_to_ready_ms": 230.22,
+      "restart_no": 8
+    },
+    {
+      "worker": "quorumd",
+      "signal": 9,
+      "new_pid": 10248219,
+      "death_to_spawn_ms": 59.76,
+      "death_to_ready_ms": 171.37,
+      "restart_no": 9
+    },
+    {
+      "worker": "detectd",
+      "signal": 9,
+      "new_pid": 10358809,
+      "death_to_spawn_ms": 78.63,
+      "death_to_ready_ms": 238.62,
+      "restart_no": 10
+    }
+  ],
+  "recovery_summary": {
+    "quorumd": {
+      "samples": 5,
+      "death_to_spawn_ms": {
+        "p50": 59.76,
+        "p95": 73.8,
+        "max": 73.8
+      },
+      "death_to_ready_ms": {
+        "p50": 221.36,
+        "p95": 270.29,
+        "max": 270.29
+      }
+    },
+    "detectd": {
+      "samples": 5,
+      "death_to_spawn_ms": {
+        "p50": 78.63,
+        "p95": 110.52,
+        "max": 110.52
+      },
+      "death_to_ready_ms": {
+        "p50": 238.24,
+        "p95": 286.49,
+        "max": 286.49
+      }
+    }
+  },
+  "ledger_entries": 25,
+  "verify_text": "LEDGER OK: 25 entries retained, next seq 25, head 1bab116e023b4533... (qnx8-qemu)",
+  "process_log": {
+    "rt_not_granted": 0,
+    "mlock_failed": 0,
+    "seqlock_repairs": 0,
+    "sensord": {
+      "ticks": 15085,
+      "sent": 3484,
+      "failed": 16,
+      "blackout_dropped": 0,
+      "lateness_avg_us": 38857448,
+      "lateness_max_us": 77840719,
+      "reconnects": 2
+    }
+  },
+  "checks": {
+    "all_kills_respawned": true,
+    "restarts_equal_kills": true,
+    "zero_lost_latches_tier_never_dropped": true,
+    "exactly_one_alert_no_double_dispatch": true,
+    "ledger_chain_ok": true,
+    "all_recoveries_in_ledger": true,
+    "epicenter_still_within_12km": true
+  },
+  "passed": true,
+  "recovery_time_note": "death_to_spawn: waitid() wake-up to posix_spawn() return; death_to_ready: until the respawned server published its IPC channel. Both stamped by supervisord with rt_now_ns()."
+}

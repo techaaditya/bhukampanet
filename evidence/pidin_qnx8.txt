@@ -1,0 +1,7 @@
+11132949 tmp/bhukampa/bin/supervisord                                                      62f 11104276 0000000000000000 
+11132949 tmp/bhukampa/bin/supervisord                                                      62f 11104276 0000000000000000 
+11153410 tmp/bhukampa/bin/quorumd                                                          55f 11104276 0000000000000000 
+11153426 tmp/bhukampa/bin/detectd                                                          50f 11104276 0000000000000000 
+11153428 tmp/bhukampa/bin/seismorm                                                         25f 11104276 0000000000000000 
+11153430 tmp/bhukampa/bin/bridged                                                          12f 11104276 0000000000000000 
+11153431 tmp/bhukampa/bin/sensord                                                          45f 11104276 0000000000000000 
